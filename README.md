@@ -200,6 +200,10 @@ consolidation, the rules) beside it, so it keeps the same release-age gate and t
 | `/steward:ai-tooling` | "is the AI tooling OK", "qualify AQE 3.15.x" (with the AI tooling add-on) |
 | `/steward:projects` | "what new projects are there", "onboard this repo" (with the projects add-on) |
 | `/steward:pr-consolidation` | "consolidate the Dependabot PRs in owner/repo" (with `[skills] pr_consolidation`) |
+| `/steward:project-files-cleanup` | "clean up this project's files", "what can I delete here" (with `[skills] project_files_cleanup`) |
+
+`project-files-cleanup` is broader than toolchain upkeep: it covers Claude project files (the cloud project folder,
+Cowork and connected folders, a Code repo's working tree).
 
 `steward skills install` installs it for you (every session) or, with `--project <path>`, for one project. The plugin
 runs your installed `steward` to build itself each session, so the skills always match your version and the add-ons

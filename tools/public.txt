@@ -37,6 +37,7 @@ package.json
 justfile
 tools/
 test/
+evals/
 lychee.toml
 .markdownlint-cli2.jsonc
 .gitignore

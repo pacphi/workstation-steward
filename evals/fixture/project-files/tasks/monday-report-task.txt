@@ -1,0 +1,2 @@
+Every Monday, build the weekly report and save the CSV to project-files/live-feed/weekly-latest.csv.
+The project page reads that file. Keep the last four weeks.

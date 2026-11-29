@@ -19,6 +19,7 @@
 
 # --- AI tool output: this repo chooses no AI tools (projects/registry.toml ai = []) --------------------------------
 # The skills are a plugin (skills/, .claude-plugin/; `just claude`), so .claude/ holds only local settings and worktrees.
+evals/results/
 .claude/settings.local.json
 CLAUDE.local.md
 .claude/worktrees/
