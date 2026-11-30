@@ -1,6 +1,6 @@
 # Linux and NixOS parity
 
-![Revision 30](https://img.shields.io/badge/Revision-30-green) ![Revised 2026-11-26](https://img.shields.io/badge/Revised-2026--11--26-green)
+![Revision 32](https://img.shields.io/badge/Revision-32-green) ![Revised 2026-11-30](https://img.shields.io/badge/Revised-2026--11--30-green)
 
 The plan and the progress ledger for bringing the steward from macOS to Linux distributions and NixOS. Every PR in
 this work ticks its boxes here and links itself, so this page always says what is done, what is under way and what
@@ -579,12 +579,24 @@ XDG folders, and the test follows `XDG_STATE_HOME`), and zypper writes `<license
 | Row | Checks | What it showed |
 | --- | --- | --- |
 | Leap 16.0 | 28 / 28 | three security patches taken at once (gzip, pcre2, zchunk); tar 48 days and timezone 35 days old, as zypper's own patch dates say (2026-09-25, 2026-10-08); two `patterns-*` packages in no patch held as first seen; the pinned upgrade, its `--oldpackage` rollback to the exact editions from before, and the hand-off with `--resume`; the system's zypper cache untouched |
+| Tumbleweed (aarch64) | 17 / 17 | run on the Mac (Docker on Apple silicon, 2026-11-29, main at e11753a, 3 min 33 s): the whole system moved from snapshot 20261020 to the live ports snapshot 20261125, whose repo was published 2026-11-26T11:03:59Z, so 3 days old and taken at the gate; a declined prompt changed nothing; with no terminal the upgrade handed off (exit 4) and `--resume` finished it (the handed-over `dup` exited 106, repos skipped, the install done); os-release then said 20261125; the receipt listed the 50 packages zypper offered; the new builds kept for the next move, **24,272 KiB for 50 packages** (the size of a whole-snapshot move); a first move has no way back, said for all 50, and the rollback changed nothing. Not exercised: a snapshot younger than the gate being held, and the rollback across two moves |
+
+**zypper's install-check row (1d):** nothing to build, as dnf's: the install check (D78) already runs on every `matrix.json` row. Run on `main` at e11753a (run 46293723304, 2026-11-29): the Mac and all eleven rows passed, Leap 16.0 in 1 min 8 s and Tumbleweed in 1 min 14 s. Leap 16.1 joins `matrix.json` as the newest row in the same PR (image `opensuse/leap:16.1`, built 2026-11-26, version 16.1.3.85; Leap 16.0 becomes the oldest, its end 2027-10-31 from endoflife.date); its install check and e2e run follow the merge. Worktree mode is ticked for zypper; npm mode waits for the release (R-2).
+
+**zypper's OS updates (1e, D98):** as apt's and dnf's (D79, D84), point updates are zypper packages (Leap) or the snapshot move (Tumbleweed), so the audit's read-only "OS updates" section adds what packages don't say, on openSUSE too:
+
+- **A restart:** an action when `zypper needs-rebooting` exits 102; 0 is none (step 0, 2026-11-30: 0 as the user on Leap 16.1 and Tumbleweed); anything else is "not checked".
+- **The end of free security support (Leap):** openSUSE's Lifetime page first, then endoflife.date (`/api/v1/products/opensuse/`, `eolFrom`), the owner's order (2026-11-30). The Lifetime page answers scripts with a bot check (HTTP 403, "openSUSE check"; seen 2026-11-03 and 2026-11-30), so endoflife.date answers today, and the line says so. Leap 16.0 ends 2027-10-31; 16.1 has no entry yet, so its end is unknown, said so, never fine.
+- **A newer release (Leap):** a note when download.opensuse.org's `/distribution/leap/?jsontable` lists a higher version folder whose `repo/` holds `oss/` (16.1's did, 2026-11-25); 42.x and entries without a time are skipped, and folder times are not read as release dates (16.0's and 16.1's both changed on 2026-11-03).
+- **Tumbleweed:** rolling, so the restart only.
+
+Step 0 ran on the Mac (2026-11-30), since the cloud can't reach these hosts; the tests read its copies (`test/osupdates/`). The end-to-end run doesn't check this section on the suse rows yet.
 
 | Provider | Distributions | Gate mode (D-a) | Stage | PR |
 | --- | --- | --- | --- | --- |
 | ✅ apt | Debian, Ubuntu, Linux Mint, LMDE (the Linux release) | per package | Done: 1a read-only (#101, D75); 1b the upgrade with the sudo hand-off (#102, D76); 1c the rows, CI and the real-repo run (#103, D77); 1d its install-check row (#107, D78); 1e OS updates, read-only (#108, D79). npm mode on Linux waits for the release (R-2) | #101, #102, #103, #107, #108 |
 | ✅ dnf | Fedora (the Linux release) | per package | Done: step 0 (2026-11-11); 1a read-only (#112, D81); 1b the upgrade with the sudo hand-off (#113, D82); 1c the real-repo run, both Fedora rows passing (D83, #114); 1d the install-check rows, passing (run 43141398561); 1e OS updates, read-only (#115, D84). npm mode on Linux waits for the release (R-2) | #112, #113, #114, #115 |
-| 🟨 zypper | openSUSE Leap, Tumbleweed (the Linux release) | Leap per package (D-a); Tumbleweed dated snapshot (owner, 2026-11-13) | Under way: step 0 (2026-11-12); 1a read-only on Leap (#117, D85); 1b the upgrade with the sudo hand-off (#118, D86); 1c the real-repo run on Leap 16.0, passing (#119, D87); kept packages for the way back (D88); Tumbleweed in snapshot mode on x86_64 (D90), and on ARM by waiting with kept packages (D91; the list and download proven on the real repo, the whole ARM run not yet) (owner, 2026-11-13) | #117, #118, #119 |
+| 🟨 zypper | openSUSE Leap, Tumbleweed (the Linux release) | Leap per package (D-a); Tumbleweed dated snapshot (owner, 2026-11-13) | Under way: step 0 (2026-11-12); 1a read-only on Leap (#117, D85); 1b the upgrade with the sudo hand-off (#118, D86); 1c the real-repo run on Leap 16.0, passing (#119, D87); kept packages for the way back (D88); 1d the install-check rows, passing (run 46293723304); 1e OS updates, read-only (D98); Tumbleweed in snapshot mode on x86_64 (D90), and on ARM by waiting with kept packages (D91; the whole ARM run passing on the real repo, 17 / 17, D92) (owner, 2026-11-13) | #117, #118, #119 |
 | ⬜ Flatpak | any | per package | Not started | |
 | ⬜ Snap | Ubuntu and others | per package | Not started | |
 | ⬜ pacman | Arch | dated snapshot | Not started | |
@@ -689,6 +701,8 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-11-30 | 32 | zypper 1e (D98): the OS updates section on openSUSE: `zypper needs-rebooting` for the restart; Leap's end from the Lifetime page, else endoflife.date (the page answers scripts with a bot check); a newer Leap from download.opensuse.org's release folders once its `repo/oss/` is there; Tumbleweed the restart only | |
+| 2026-11-29 | 31 | zypper: the Tumbleweed aarch64 `--e2e` run on the Mac, 17 / 17 (D92): one real move 20261020 to 20261125, the hand-off with `--resume`, the receipt and the kept copies (24,272 KiB for 50 packages); the install check on `main` at e11753a passed on the Mac and all eleven rows, Leap 16.0 and Tumbleweed included (run 46293723304), so zypper 1d is done for the current rows; Leap 16.1 joins `matrix.json` as the newest row, Leap 16.0 the oldest (end 2027-10-31, endoflife.date) | |
 | 2026-11-26 | 30 | zypper: `--e2e` for Tumbleweed on aarch64 (D92): one real move of the whole system to the live ports snapshot, with the plan checked against the repo's own `media.1/products`, `repomd.xml` and `list-updates`; the gate, a declined prompt, the hand-off with `--resume`, the receipt and the kept copies. A first move has no way back, so the ARM rollback stays unproven until two moves in a row. Not run yet (needs the Mac's arm64 Docker) | |
 | 2026-11-25 | 29 | zypper: Tumbleweed on ARM (D91): the live ports repo's snapshot, dated by the repo's own publish time and taken once the gate's days old; one plan line, a per-package receipt, kept copies as the way back. The package list comes from `list-updates` (`dup --dry-run` needs root); `list-updates` and `zypper download` were proven as a normal user against the real ARM repo (Mac, 2026-11-26, 55 packages from a snapshot-20261020 image); the whole upgrade, rollback and hand-off on ARM is not run yet | |
 | 2026-11-20 | 28 | zypper: Tumbleweed snapshot mode on x86_64 (D90): the whole system moves to the newest archived snapshot past the gate, dated by its folder's publish time; the way back is the snapshot before. ARM and the real-repo run are next | |
