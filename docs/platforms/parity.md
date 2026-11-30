@@ -1,6 +1,6 @@
 # Linux and NixOS parity
 
-![Revision 32](https://img.shields.io/badge/Revision-32-green) ![Revised 2026-11-30](https://img.shields.io/badge/Revised-2026--11--30-green)
+![Revision 33](https://img.shields.io/badge/Revision-33-green) ![Revised 2026-11-30](https://img.shields.io/badge/Revised-2026--11--30-green)
 
 The plan and the progress ledger for bringing the steward from macOS to Linux distributions and NixOS. Every PR in
 this work ticks its boxes here and links itself, so this page always says what is done, what is under way and what
@@ -579,9 +579,10 @@ XDG folders, and the test follows `XDG_STATE_HOME`), and zypper writes `<license
 | Row | Checks | What it showed |
 | --- | --- | --- |
 | Leap 16.0 | 28 / 28 | three security patches taken at once (gzip, pcre2, zchunk); tar 48 days and timezone 35 days old, as zypper's own patch dates say (2026-09-25, 2026-10-08); two `patterns-*` packages in no patch held as first seen; the pinned upgrade, its `--oldpackage` rollback to the exact editions from before, and the hand-off with `--resume`; the system's zypper cache untouched |
+| Leap 16.1 | 21 / 21 | run on the Mac (2026-11-30, main at f0e5775, 54 s): two security patches taken at once (diffutils, libpcre2-8-0: openSUSE-Leap-16.1-82 and -67); the pinned upgrade at a terminal, both builds kept, the `--oldpackage` rollback to the exact editions from before, and the hand-off (exit 4) finished by `--resume`; the system's zypper cache untouched. Its install check passed too (worktree mode at f0e5775). The run doesn't read the OS updates section (D98) |
 | Tumbleweed (aarch64) | 17 / 17 | run on the Mac (Docker on Apple silicon, 2026-11-29, main at e11753a, 3 min 33 s): the whole system moved from snapshot 20261020 to the live ports snapshot 20261125, whose repo was published 2026-11-26T11:03:59Z, so 3 days old and taken at the gate; a declined prompt changed nothing; with no terminal the upgrade handed off (exit 4) and `--resume` finished it (the handed-over `dup` exited 106, repos skipped, the install done); os-release then said 20261125; the receipt listed the 50 packages zypper offered; the new builds kept for the next move, **24,272 KiB for 50 packages** (the size of a whole-snapshot move); a first move has no way back, said for all 50, and the rollback changed nothing. Not exercised: a snapshot younger than the gate being held, and the rollback across two moves |
 
-**zypper's install-check row (1d):** nothing to build, as dnf's: the install check (D78) already runs on every `matrix.json` row. Run on `main` at e11753a (run 46293723304, 2026-11-29): the Mac and all eleven rows passed, Leap 16.0 in 1 min 8 s and Tumbleweed in 1 min 14 s. Leap 16.1 joins `matrix.json` as the newest row in the same PR (image `opensuse/leap:16.1`, built 2026-11-26, version 16.1.3.85; Leap 16.0 becomes the oldest, its end 2027-10-31 from endoflife.date); its install check and e2e run follow the merge. Worktree mode is ticked for zypper; npm mode waits for the release (R-2).
+**zypper's install-check row (1d):** nothing to build, as dnf's: the install check (D78) already runs on every `matrix.json` row. Run on `main` at e11753a (run 46293723304, 2026-11-29): the Mac and all eleven rows passed, Leap 16.0 in 1 min 8 s and Tumbleweed in 1 min 14 s. Leap 16.1 joins `matrix.json` as the newest row in the same PR (image `opensuse/leap:16.1`, built 2026-11-26, version 16.1.3.85; Leap 16.0 becomes the oldest, its end 2027-10-31 from endoflife.date); its e2e run (21 / 21) and install check passed on the Mac after the merge (2026-11-30). Worktree mode is ticked for zypper; npm mode waits for the release (R-2).
 
 **zypper's OS updates (1e, D98):** as apt's and dnf's (D79, D84), point updates are zypper packages (Leap) or the snapshot move (Tumbleweed), so the audit's read-only "OS updates" section adds what packages don't say, on openSUSE too:
 
@@ -701,6 +702,7 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-11-30 | 33 | zypper: Leap 16.1's real-repo run on the Mac, 21 / 21, and its install check; both Leap rows now pass `--e2e` | |
 | 2026-11-30 | 32 | zypper 1e (D98): the OS updates section on openSUSE: `zypper needs-rebooting` for the restart; Leap's end from the Lifetime page, else endoflife.date (the page answers scripts with a bot check); a newer Leap from download.opensuse.org's release folders once its `repo/oss/` is there; Tumbleweed the restart only | |
 | 2026-11-29 | 31 | zypper: the Tumbleweed aarch64 `--e2e` run on the Mac, 17 / 17 (D92): one real move 20261020 to 20261125, the hand-off with `--resume`, the receipt and the kept copies (24,272 KiB for 50 packages); the install check on `main` at e11753a passed on the Mac and all eleven rows, Leap 16.0 and Tumbleweed included (run 46293723304), so zypper 1d is done for the current rows; Leap 16.1 joins `matrix.json` as the newest row, Leap 16.0 the oldest (end 2027-10-31, endoflife.date) | |
 | 2026-11-26 | 30 | zypper: `--e2e` for Tumbleweed on aarch64 (D92): one real move of the whole system to the live ports snapshot, with the plan checked against the repo's own `media.1/products`, `repomd.xml` and `list-updates`; the gate, a declined prompt, the hand-off with `--resume`, the receipt and the kept copies. A first move has no way back, so the ARM rollback stays unproven until two moves in a row. Not run yet (needs the Mac's arm64 Docker) | |
