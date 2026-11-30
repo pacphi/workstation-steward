@@ -12,7 +12,8 @@
 //      date matrix.json records by hand from the vendor's page, and the newer-release line what the live source says
 // Each answer is typed only once its prompt's text has been seen: node's readline swallows answers sent early (1b).
 // It prints node --test's summary lines (ℹ tests/pass/fail), which tools/linux-test.js reads. Engine tooling.
-// Usage: drive.js apt <distro> | drive.js dnf fedora | drive.js zypper leap|tumbleweed-arm     (in /work/src, a copy of the checkout)
+// Usage: drive.js apt <distro> | drive.js dnf fedora | drive.js zypper leap|tumbleweed|tumbleweed-arm     (in /work/src, a copy of the checkout)
+//        drive.js tw-seed    (as root, zypper.sh: the archived snapshot to start the x86_64 Tumbleweed run from, or nothing)
 const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
@@ -383,8 +384,9 @@ function armLive(products, repomd) {
 }
 // updateEntries(xml) — how many packages `zypper --xmlout list-updates` lists (several <update> elements to a line)
 const updateEntries = xml => (String(xml).match(/<update\s[^>]*kind="package"/g) || []).length;
-// zypperKind(osId, arch) — which zypper end-to-end runs here: Leap, or Tumbleweed on ARM; x86_64 Tumbleweed is the snapshot mode's own
-const zypperKind = (osId, arch) => (osId === 'opensuse-leap' ? 'leap' : osId === 'opensuse-tumbleweed' && arch === 'aarch64' ? 'tumbleweed-arm' : null);
+// zypperKind(osId, arch) — which zypper end-to-end runs here: Leap; Tumbleweed on ARM (D91); Tumbleweed on x86_64, the snapshot
+// mode's own run (D90)
+const zypperKind = (osId, arch) => (osId === 'opensuse-leap' ? 'leap' : osId !== 'opensuse-tumbleweed' ? null : arch === 'aarch64' ? 'tumbleweed-arm' : 'tumbleweed');
 
 const ARM_BASE = 'https://download.opensuse.org/ports/aarch64/tumbleweed/repo/oss/';
 async function getText(url) {
@@ -474,11 +476,84 @@ async function tumbleweedArm() {
   return results;
 }
 
-module.exports = { responder, planLines, patchIssued, armLive, updateEntries, zypperKind };
+const HIST = 'https://download.opensuse.org/history';
+// twSeed(names, times, cur, now, gate) — {want, from}: want is the newest archived snapshot past the gate (names newest first,
+// times their folders' publish times), as the steward's x86_64 source picks it; from is the archived snapshot root moves the
+// image to first when the image can't make that move and come back (already at want or past it, or not in the archive, so
+// no way back to it), else ''. null when no snapshot past the gate has an archived one before it
+function twSeed(names, times, cur, now, gate) {
+  const cutoff = now - gate * 864e5;
+  const want = names.find(n => times[n] && Date.parse(times[n]) <= cutoff);
+  if (!want) return null;
+  if (cur < want && names.includes(cur)) return { want, from: '' };
+  const from = names.find(n => n < want && times[n]);
+  return from ? { want, from } : null;
+}
+
+// the Tumbleweed x86_64 run (D90): the whole system moves to the newest archived snapshot past the gate, and back. zypper.sh
+// first moved the image to an archived snapshot below it when needed (twSeed), so the way back is in the archive. It proves
+// the plan against the archive's own list and folder times, a declined prompt that changes nothing, the hand-off and
+// --resume, and the rollback at a terminal: the same chain back to the snapshot from before
+async function tumbleweedX86() {
+  const results = [];
+  const check = (ok, what) => { results.push(ok); console.log(`\ne2e ${ok ? 'PASS' : 'FAIL'}: ${what}`); return ok; };
+  const steward = 'node bin/steward.js';
+  const gate = 3;
+  const { parseList, parseTable } = require('../../../lib/providers/tumbleweed.js');
+  const cur = osVersionId();
+  const names = parseList(await getText(`${HIST}/list`)), times = parseTable(await getText(`${HIST}/?jsontable`));
+  const seed = twSeed(names, times, cur, Date.now(), gate);
+  console.log(`e2e: tumbleweed on x86_64; installed ${cur}; archive ${names.length} snapshot(s), newest ${names[0] || 'none'}`);
+  if (!check(Boolean(seed) && !seed.from, `the installed snapshot ${cur} is in the archive and below the newest past the gate (${seed ? seed.want : 'none'})`)) return results;
+  const want = seed.want;
+
+  // 1. the plan, one line, checked against the archive
+  const plan = sh(`DRY_RUN=1 ${steward} sc plan --plain`);
+  const l = planLines(plan.out).find(x => x.name === 'tumbleweed');
+  check(plan.code === 0 && Boolean(l), `sc plan ran and has the tumbleweed line (${l ? `${l.have} -> ${l.want}` : 'none'})`);
+  if (!l) return results;
+  const days = Math.floor((Date.now() - Date.parse(times[want])) / 86400000);
+  check(l.have === cur && l.want === want, `have ${l.have} is os-release's ${cur}; want ${l.want} is the archive's newest past the gate, ${want}`);
+  check(l.days !== null && Math.abs(l.days - days) <= 1 && l.act === 'take', `${l.act} at ${l.days}d, ${l.from} (the folder says ${times[want]}, ${days}d)`);
+
+  // 2. the prompt declined: asked at a terminal, answered no, nothing changes
+  const no = await pty(`${steward} sc upgrade`, [{ expect: 'Apply this plan? [y/N]', send: 'n' }]);
+  check(no.pending === 0 && osVersionId() === cur, `declined at the prompt (exit ${no.code}); os-release still ${osVersionId()}`);
+
+  // 3. no terminal: handed over (exit 4); the handed-over line run as you would; --resume finishes it
+  const hand = sh(`${steward} sc upgrade`, 'y\n');
+  check(hand.code === 4, `sc upgrade with no terminal exited ${hand.code} (4: waiting on you)`);
+  const line = ((hand.out.match(/(sudo zypper [^\n]*dup [^\n]*)/) || [])[1] || '').trim();
+  if (!check(Boolean(line) && new RegExp(`history/${want}/tumbleweed/repo/oss/`).test(line) && /--allow-downgrade/.test(line), `the handed-over line is the whole chain to ${want}: ${line || 'not found'}`)) return results;
+  const ran = await pty(`bash -c '${line.replace(/'/g, "'\\''")}'`);
+  check([0, 106].includes(ran.code), `the handed-over line, run as you would, exited ${ran.code} (106: repos skipped, the install succeeded)`);
+  const res = sh(`${steward} sc upgrade --resume`);
+  const r2 = receipts().pop();
+  check(res.code === 0 && Boolean(r2 && r2.r.outcome === 'done'), `sc upgrade --resume exited ${res.code}; the receipt says ${r2 ? r2.r.outcome : 'none'}`);
+  if (!check(osVersionId() === want, `os-release now says ${osVersionId()} (${want})`)) return results;
+
+  // 4. the way back at a terminal: the same chain to the snapshot from before, which the archive still lists
+  const back = await pty(`${steward} sc rollback ${r2.p}`, [], [{ expect: /\[y\/N\] $/, send: 'y' }]);
+  check(back.code === 0 && new RegExp(`history/${cur}/tumbleweed/repo/oss/`).test(back.out), `sc rollback exited ${back.code}, by the chain to ${cur}`);
+  check(osVersionId() === cur, `os-release is back at ${osVersionId()} (${cur})`);
+  return results;
+}
+
+// twSeedMain() — for zypper.sh, as root: print the snapshot to move the image to first, or nothing; exit 1 when no run can be made
+async function twSeedMain() {
+  const { parseList, parseTable } = require('../../../lib/providers/tumbleweed.js');
+  const s = twSeed(parseList(await getText(`${HIST}/list`)), parseTable(await getText(`${HIST}/?jsontable`)), osVersionId(), Date.now(), 3);
+  if (!s) { console.error('ERROR tw-seed: the archive is unreadable, or has no snapshot past the gate with one before it'); process.exitCode = 1; return; }
+  console.error(`tw-seed: the move under test is to ${s.want}${s.from ? `; start from ${s.from}` : `; the image's ${osVersionId()} can make it`}`);
+  if (s.from) console.log(s.from);
+}
+
+module.exports = { responder, planLines, patchIssued, armLive, updateEntries, zypperKind, twSeed };
 
 if (require.main === module) {
   const [kind, distro] = process.argv.slice(2);
-  (kind === 'apt' ? apt(distro) : kind === 'dnf' ? dnf() : kind === 'zypper' ? (distro === 'tumbleweed-arm' ? tumbleweedArm() : zypper()) : Promise.reject(new Error(`no e2e for ${kind}`))).then(results => {
+  (kind === 'tw-seed' ? twSeedMain().then(() => null) : kind === 'apt' ? apt(distro) : kind === 'dnf' ? dnf() : kind === 'zypper' ? (distro === 'tumbleweed-arm' ? tumbleweedArm() : distro === 'tumbleweed' ? tumbleweedX86() : zypper()) : Promise.reject(new Error(`no e2e for ${kind}`))).then(results => {
+    if (results === null) return; // tw-seed prints only its answer
     const pass = results.filter(Boolean).length;
     console.log(`\nℹ tests ${results.length}\nℹ pass ${pass}\nℹ fail ${results.length - pass}`);
     process.exitCode = results.length && pass === results.length ? 0 : 1;

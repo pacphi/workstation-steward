@@ -1,6 +1,6 @@
 # Linux and NixOS parity
 
-![Revision 33](https://img.shields.io/badge/Revision-33-green) ![Revised 2026-11-30](https://img.shields.io/badge/Revised-2026--11--30-green)
+![Revision 34](https://img.shields.io/badge/Revision-34-green) ![Revised 2026-11-30](https://img.shields.io/badge/Revised-2026--11--30-green)
 
 The plan and the progress ledger for bringing the steward from macOS to Linux distributions and NixOS. Every PR in
 this work ticks its boxes here and links itself, so this page always says what is done, what is under way and what
@@ -571,7 +571,7 @@ zypper's own `--xmlout` answers into the log, and takes up to three packages bac
 keeps (never zypper, libzypp, rpm, glibc, sudo or TLS). The user phase (`drive.js zypper`) checks every plan line
 against the patch zypper itself shows (its `issue-date`, and `category="security"` for one taken at once), then the
 upgrade at a terminal, the rollback with `--oldpackage`, and the hand-off finished by `--resume`. On a Tumbleweed row it
-runs on aarch64 only, as one real move to the live ports snapshot (D92); x86_64 stops with a reason until the snapshot mode's own run is written. The first run (2026-11-13) found two faults in the test, none in the steward:
+runs on aarch64 as one real move to the live ports snapshot (D92), and on x86_64 (`--x64` on an Apple-silicon Mac) as the snapshot mode's own run (D99): the move to the newest archived snapshot past the gate and back, the image first moved by root to an archived snapshot below it when it can't make that move and come back. The first run (2026-11-13) found two faults in the test, none in the steward:
 openSUSE's `su` sets `XDG_STATE_HOME`, so the steward's receipt was where the test didn't look (the run now unsets the
 XDG folders, and the test follows `XDG_STATE_HOME`), and zypper writes `<license/>` and `<source/>` before a patch's
 `<issue-date time_t=… text=…/>`, so the test stopped reading too soon. Then:
@@ -702,6 +702,7 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-11-30 | 34 | zypper: `--e2e` for Tumbleweed on x86_64 (D99): the snapshot mode's own run, written; the plan against the archive's list and folder times, a declined prompt, the hand-off with `--resume`, and the rollback at a terminal by the chain back. Not run yet (`just linux-test tumbleweed --e2e --x64` on the Mac) | |
 | 2026-11-30 | 33 | zypper: Leap 16.1's real-repo run on the Mac, 21 / 21, and its install check; both Leap rows now pass `--e2e` | |
 | 2026-11-30 | 32 | zypper 1e (D98): the OS updates section on openSUSE: `zypper needs-rebooting` for the restart; Leap's end from the Lifetime page, else endoflife.date (the page answers scripts with a bot check); a newer Leap from download.opensuse.org's release folders once its `repo/oss/` is there; Tumbleweed the restart only | |
 | 2026-11-29 | 31 | zypper: the Tumbleweed aarch64 `--e2e` run on the Mac, 17 / 17 (D92): one real move 20261020 to 20261125, the hand-off with `--resume`, the receipt and the kept copies (24,272 KiB for 50 packages); the install check on `main` at e11753a passed on the Mac and all eleven rows, Leap 16.0 and Tumbleweed included (run 46293723304), so zypper 1d is done for the current rows; Leap 16.1 joins `matrix.json` as the newest row, Leap 16.0 the oldest (end 2027-10-31, endoflife.date) | |
