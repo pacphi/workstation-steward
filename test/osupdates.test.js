@@ -6,7 +6,11 @@
 // and Mint's release page. A source that can't be fetched or read is "not checked", never "up to date".
 // test/osupdates/ holds real copies, fetched 2026-11-03 from salsa.debian.org/debian/distro-info-data (main) and
 // www.linuxmint.com/download_all.php; and Bodhi's releases for Fedora (dnf 1e, D84), trimmed to the fields read, with
-// the dates checked 2026-11-11 (F44 and F45 eol, F45's release) and checked live by the end-to-end run. Canned commands, a fake /; no network. Run: just test
+// the dates checked 2026-11-11 (F44 and F45 eol, F45's release) and checked live by the end-to-end run. openSUSE (zypper
+// 1e): endoflife.date's v1 product and download.opensuse.org's /distribution/leap/ and 16.1/repo/ listings, as fetched on
+// the Mac 2026-11-30 (the cloud can't reach them); the Lifetime page answered both fetches with its bot check (HTTP 403,
+// "<title>openSUSE check</title>"), so its wiki rows here are made up to the shape a MediaWiki table has. Canned
+// commands, a fake /; no network. Run: just test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -29,6 +33,9 @@ const OS_RELEASE = {
   mint213: 'NAME="Linux Mint"\nVERSION="21.3 (Virginia)"\nID=linuxmint\nID_LIKE="ubuntu debian"\nPRETTY_NAME="Linux Mint 21.3"\nVERSION_ID="21.3"\nVERSION_CODENAME=virginia\nUBUNTU_CODENAME=jammy\n',
   mint223: 'NAME="Linux Mint"\nVERSION="22.3 (Zena)"\nID=linuxmint\nID_LIKE="ubuntu debian"\nPRETTY_NAME="Linux Mint 22.3"\nVERSION_ID="22.3"\nVERSION_CODENAME=zena\nUBUNTU_CODENAME=noble\n',
   fedora44: 'NAME="Fedora Linux"\nVERSION="44 (Container Image)"\nID=fedora\nVERSION_ID=44\nPRETTY_NAME="Fedora Linux 44 (Container Image)"\n',
+  leap160: 'NAME="openSUSE Leap"\nVERSION="16.0"\nID="opensuse-leap"\nID_LIKE="suse opensuse"\nVERSION_ID="16.0"\nPRETTY_NAME="openSUSE Leap 16.0"\n',
+  leap161: 'NAME="openSUSE Leap"\nVERSION="16.1"\nID="opensuse-leap"\nID_LIKE="suse opensuse"\nVERSION_ID="16.1"\nPRETTY_NAME="openSUSE Leap 16.1"\nCPE_NAME="cpe:/o:opensuse:leap:16.1"\n',
+  tumbleweed: 'NAME="openSUSE Tumbleweed"\n# VERSION="20261125"\nID="opensuse-tumbleweed"\nID_LIKE="opensuse suse"\nVERSION_ID="20261125"\nPRETTY_NAME="openSUSE Tumbleweed"\n',
   lmde7: 'PRETTY_NAME="LMDE 7 (gigi)"\nNAME="LMDE"\nVERSION_ID="7"\nVERSION="7 (gigi)"\nVERSION_CODENAME=gigi\nID=linuxmint\nID_LIKE=debian\nDEBIAN_CODENAME=trixie\n',
 };
 // sysroot(name, release, files) — a fake / with that os-release and any other files
@@ -100,7 +107,9 @@ test('endState: ok, soon within 90 days, past after the day; unknown without a d
 
 // the audit's check, end to end through audit.js, with canned commands and saved sources
 const SOURCES = { 'debian.csv': read('debian.csv'), 'ubuntu.csv': read('ubuntu.csv'), 'download_all.php': read('mint-download_all.html'),
-  '/releases/F44': read('bodhi-F44.json'), 'exclude_archived=true&rows_per_page=100': read('bodhi-releases.json') };
+  '/releases/F44': read('bodhi-F44.json'), 'exclude_archived=true&rows_per_page=100': read('bodhi-releases.json'),
+  '/products/opensuse/': read('endoflife-opensuse.json'), '/distribution/leap/?jsontable': read('leap-distribution.json'),
+  '/leap/16.1/repo/?jsontable': read('leap-16.1-repo.json') };
 function curl(fail = [], calls = []) {
   return args => {
     const url = args[args.length - 1];
@@ -204,7 +213,7 @@ test('os-updates: each source is fetched once a day (cached), and the check runs
   const r = await audit(ctx({ family: 'rhel', sysroot: sys, run: run(), cache }), { only: ['os-updates'], write: () => {} });
   assert.deepEqual(r.skipped, [], 'Fedora has it too (dnf 1e)');
   const s = await audit(ctx({ family: 'suse', sysroot: sys, run: run(), cache }), { only: ['os-updates'], write: () => {} });
-  assert.deepEqual(s.skipped, ['os-updates'], 'zypper brings its own');
+  assert.deepEqual(s.skipped, [], 'openSUSE has it too (zypper 1e)');
 });
 
 // needs(status, stdout) — dnf5 needs-restarting -r's answer
@@ -256,4 +265,108 @@ test('the end-to-end run checks the section too: root writes /run/reboot-require
   const drive = fs.readFileSync(path.join(__dirname, 'containers', 'e2e', 'drive.js'), 'utf8');
   assert.match(drive, /os: restart needed/);
   assert.match(drive, /OS\.SOURCES|osupdates/, 'its newer-release and end-date lines are checked against the live sources');
+});
+
+// zypper 1e: openSUSE
+const CHALLENGE = '<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>openSUSE check</title><link rel="stylesheet" href="https://static.opensuse.org/chameleon-3.0/dist/css/chameleon.css"/></head><body><script>/* proof-of-work challenge */</script></body></html>';
+// a MediaWiki table in the shape the Lifetime page would have, made up: the page couldn't be read from a script
+const WIKI = '{| class="wikitable"\n! Release !! Released !! End of life\n|-\n| Leap 16.1 || 2026-10-29 || 2028-04-30\n|-\n| Leap 16.0 || 2025-10-01 || 2027-10-31\n|}\n';
+const zyp = status => ({ zypper: args => (args.includes('needs-rebooting') ? { status, stdout: '' } : { status: 1, stdout: '' }) });
+
+test('which: openSUSE Leap and Tumbleweed (zypper 1e)', () => {
+  assert.deepEqual(O.which(sysroot('w-leap', 'leap161')), { distro: 'leap', version: '16.1', codename: '', name: 'openSUSE Leap 16.1', pretty: 'openSUSE Leap 16.1' });
+  assert.deepEqual(O.which(sysroot('w-tw', 'tumbleweed')), { distro: 'tumbleweed', version: '20261125', codename: '', name: 'openSUSE Tumbleweed', pretty: 'openSUSE Tumbleweed' });
+});
+
+test('zypperRestart: needs-rebooting exits 102 for one and 0 for none; anything else, or no zypper, is not checked', async () => {
+  assert.deepEqual(await O.zypperRestart({ run: canned(zyp(102)) }), { needed: true });
+  assert.deepEqual(await O.zypperRestart({ run: canned(zyp(0)) }), { needed: false });
+  assert.equal(await O.zypperRestart({ run: canned(zyp(1)) }), null);
+  assert.equal(await O.zypperRestart({ run: canned({}) }), null, 'no zypper');
+});
+
+test('fromLifetime: the dated row for the release; the bot check, an unnamed release or a row with no date is null', () => {
+  assert.deepEqual(O.fromLifetime(WIKI, '16.0'), { endsOn: '2027-10-31' });
+  assert.deepEqual(O.fromLifetime(WIKI, '16.1'), { endsOn: '2028-04-30' });
+  assert.equal(O.fromLifetime(CHALLENGE, '16.0'), null, 'the bot check is not the page');
+  assert.equal(O.fromLifetime(WIKI, '15.6'), null);
+  assert.equal(O.fromLifetime(WIKI, '16'), null, '16 is not 16.0 or 16.1');
+  assert.equal(O.fromLifetime('|-\n| Leap 16.0 || to be announced\n', '16.0'), null);
+  assert.equal(O.fromLifetime('', '16.0'), null);
+});
+
+test('fromEndoflife: eolFrom for the release; one it doesn\'t list (16.1 on 2026-11-30) is null', () => {
+  const j = JSON.parse(read('endoflife-opensuse.json'));
+  assert.deepEqual(O.fromEndoflife(j, '16.0'), { endsOn: '2027-10-31' });
+  assert.deepEqual(O.fromEndoflife(j, '15.6'), { endsOn: '2026-04-30' });
+  assert.equal(O.fromEndoflife(j, '16.1'), null);
+  assert.equal(O.fromEndoflife({}, '16.0'), null);
+  assert.equal(O.fromEndoflife(null, '16.0'), null);
+});
+
+test('leapNewer and leapReleased: the highest Leap folder above this one (not 42.x, not a link), released once its repo has oss/', () => {
+  const l = JSON.parse(read('leap-distribution.json'));
+  assert.equal(O.leapNewer(l, '16.0'), '16.1');
+  assert.equal(O.leapNewer(l, '15.6'), '16.1');
+  assert.equal(O.leapNewer(l, '16.1'), null, '42.3 is the old numbering, not newer');
+  assert.equal(O.leapNewer({ data: [{ mtime: null, name: '16.2', size: null }] }, '16.1'), null, 'a link without a time');
+  assert.equal(O.leapReleased(JSON.parse(read('leap-16.1-repo.json'))), true);
+  assert.equal(O.leapReleased({ data: [{ mtime: 1, name: 'appliances/' }] }), false, 'a folder made early');
+  assert.equal(O.leapReleased(null), false);
+});
+
+test('os-updates on Leap 16.0: the Lifetime page is a bot check, so endoflife.date gives the end; the release folders give 16.1', async () => {
+  const w = lines(), calls = [];
+  const r = await audit(ctx({ family: 'suse', today: '2026-11-30', sysroot: sysroot('a-leap', 'leap160'), run: canned({ ...zyp(102), curl: curl(['Lifetime?action=raw'], calls) }), cache: path.join(ROOT, 'cache-leap') }),
+    { only: ['os-updates'], write: w.write });
+  const text = w.out.join('\n');
+  assert.ok(text.includes('point updates arrive as zypper packages'), text);
+  assert.ok(text.includes('os: restart needed: zypper needs-rebooting'), text);
+  assert.ok(text.includes('newer release: openSUSE Leap 16.1 is out; a release upgrade is a major: by hand'), text);
+  assert.ok(text.includes("free security support until 2027-10-31 (endoflife.date; openSUSE's Lifetime page can't be read)"), text);
+  assert.equal(r.actions.length, 1);
+  assert.deepEqual(calls, [O.SOURCES.lifetime, O.SOURCES.eol, `${O.SOURCES.leap}?jsontable`, `${O.SOURCES.leap}16.1/repo/?jsontable`], 'Lifetime first, then the fallback');
+});
+
+test('os-updates on Leap: a readable Lifetime page wins over endoflife.date', async () => {
+  const w = lines(), calls = [];
+  const cu = args => (args[args.length - 1] === O.SOURCES.lifetime ? (calls.push('lifetime'), { status: 0, stdout: WIKI }) : curl([], calls)(args));
+  await audit(ctx({ family: 'suse', today: '2026-11-30', sysroot: sysroot('a-leap-lt', 'leap160'), run: canned({ ...zyp(0), curl: cu }), cache: path.join(ROOT, 'cache-leap-lt') }),
+    { only: ['os-updates'], write: w.write });
+  const text = w.out.join('\n');
+  assert.ok(text.includes("free security support until 2027-10-31 (openSUSE's Lifetime page)"), text);
+  assert.ok(!calls.includes(O.SOURCES.eol), 'no fallback needed');
+});
+
+test('os-updates on Leap 16.1: no end date published yet, said so, never fine; nothing newer', async () => {
+  const w = lines();
+  await audit(ctx({ family: 'suse', today: '2026-11-30', sysroot: sysroot('a-leap161', 'leap161'), run: canned({ ...zyp(0), curl: curl(['Lifetime?action=raw']) }), cache: path.join(ROOT, 'cache-leap161') }),
+    { only: ['os-updates'], write: w.write });
+  const text = w.out.join('\n');
+  assert.ok(text.includes('no restart needed'), text);
+  assert.ok(text.includes("free security support: no end date published (endoflife.date; openSUSE's Lifetime page can't be read)"), text);
+  assert.ok(!/newer release/.test(text), text);
+});
+
+test('os-updates on Leap: nothing fetched is not checked; the folders alone still answer the newer release', async () => {
+  const w = lines();
+  await audit(ctx({ family: 'suse', today: '2026-11-30', sysroot: sysroot('a-leap-off', 'leap160'), run: canned({ ...zyp(0), curl: curl(Object.keys(SOURCES)) }), cache: path.join(ROOT, 'cache-leap-off') }),
+    { only: ['os-updates'], write: w.write });
+  assert.ok(w.out.join('\n').includes("newer release and support end: not checked (openSUSE's Lifetime page, endoflife.date and download.opensuse.org could not be fetched)"), w.out.join('\n'));
+  const q = lines();
+  await audit(ctx({ family: 'suse', today: '2026-11-30', sysroot: sysroot('a-leap-half', 'leap160'), run: canned({ ...zyp(0), curl: curl(['Lifetime?action=raw', '/products/opensuse/']) }), cache: path.join(ROOT, 'cache-leap-half') }),
+    { only: ['os-updates'], write: q.write });
+  const t = q.out.join('\n');
+  assert.ok(t.includes('newer release: openSUSE Leap 16.1 is out'), t);
+  assert.ok(t.includes("free security support: not checked (openSUSE's Lifetime page and endoflife.date could not be fetched)"), t);
+});
+
+test('os-updates on Tumbleweed: the restart only; a rolling release has no newer release or end to check', async () => {
+  const w = lines(), calls = [];
+  await audit(ctx({ family: 'suse', today: '2026-11-30', sysroot: sysroot('a-tw', 'tumbleweed'), run: canned({ ...zyp(0), curl: curl([], calls) }), cache: path.join(ROOT, 'cache-tw') }),
+    { only: ['os-updates'], write: w.write });
+  const text = w.out.join('\n');
+  assert.ok(text.includes('no restart needed'), text);
+  assert.ok(text.includes('a rolling release: no newer release or support end to check'), text);
+  assert.deepEqual(calls, [], 'nothing fetched');
 });
