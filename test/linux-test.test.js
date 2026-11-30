@@ -186,17 +186,31 @@ test('drive: which zypper e2e runs follows the os and the cpu: Leap, Tumbleweed 
   assert.equal(D.zypperKind('opensuse-leap', 'aarch64'), 'leap');
   assert.equal(D.zypperKind('opensuse-leap', 'x86_64'), 'leap');
   assert.equal(D.zypperKind('opensuse-tumbleweed', 'aarch64'), 'tumbleweed-arm');
-  assert.equal(D.zypperKind('opensuse-tumbleweed', 'x86_64'), null);
+  assert.equal(D.zypperKind('opensuse-tumbleweed', 'x86_64'), 'tumbleweed', 'the snapshot mode\'s own run (D90)');
   assert.equal(D.zypperKind('debian', 'aarch64'), null);
 });
 
-test('zypper.sh: Tumbleweed runs on aarch64 and hands over to drive.js tumbleweed-arm; x86_64 stops with a reason (zypper ARM e2e)', () => {
+test('zypper.sh: Tumbleweed runs on aarch64 (drive.js tumbleweed-arm) and on x86_64 (drive.js tumbleweed, seeded from the archive)', () => {
   const sh = fs.readFileSync(path.join(REPO, 'test', 'containers', 'e2e', 'zypper.sh'), 'utf8');
   assert.match(sh, /uname -m/);
   assert.match(sh, /aarch64/);
   assert.match(sh, /drive\.js zypper tumbleweed-arm/);
-  assert.match(sh, /snapshot mode/, 'x86_64 says its end-to-end run is the snapshot mode\'s');
-  assert.doesNotMatch(sh, /comes with its snapshot mode"\s*>&2;\s*exit 2\s*;;\s*\n\s*\*\)/, 'the old blanket refusal is gone');
+  assert.match(sh, /drive\.js zypper tumbleweed"/, 'x86_64 runs the snapshot mode\'s own run');
+  assert.match(sh, /drive\.js tw-seed/, 'root asks drive.js which archived snapshot to start from');
+  assert.doesNotMatch(sh, /end-to-end run is not written yet/, 'the x86_64 refusal is gone');
+});
+
+test('twSeed: the move is to the newest archived snapshot past the gate; root first moves an image that is already there, or not in the archive, to the one before', () => {
+  const D = require('./containers/e2e/drive.js');
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const names = ['20261128', '20261125', '20261123', '20261120', '20261118'];
+  const times = { 20261128: '2026-11-29T20:00:00Z', 20261125: '2026-11-26T23:00:00Z', 20261123: '2026-11-24T04:00:00Z', 20261120: '2026-11-21T23:00:00Z', 20261118: '2026-11-19T23:00:00Z' };
+  assert.deepEqual(D.twSeed(names, times, '20261120', now, 3), { want: '20261125', from: '' }, 'an older image in the archive moves as it is');
+  assert.deepEqual(D.twSeed(names, times, '20261125', now, 3), { want: '20261125', from: '20261123' }, 'already at the newest past the gate: back one first');
+  assert.deepEqual(D.twSeed(names, times, '20261128', now, 3), { want: '20261125', from: '20261123' }, 'newer than the gate allows: back below it');
+  assert.deepEqual(D.twSeed(names, times, '20261101', now, 3), { want: '20261125', from: '20261123' }, 'not in the archive: no way back to it, so start from one that is');
+  assert.equal(D.twSeed(['20261128'], { 20261128: times[20261128] }, '20261101', now, 3), null, 'nothing past the gate with one before it');
+  assert.equal(D.twSeed([], {}, '20261120', now, 3), null, 'the archive unreadable');
 });
 
 test('drive: planLines reads apt\'s security pocket and dnf\'s security advisory alike (dnf 1c)', () => {
