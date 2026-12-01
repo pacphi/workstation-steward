@@ -44,7 +44,9 @@ steward skills uninstall                    # the way back (add --project <path>
 - **They follow your steward.** Each session, Claude Code runs `steward skills path`, which builds the plugin from
   your installed steward. The skills match your version and your add-ons, and nothing is fetched from the network.
 - **They follow your add-ons.** `/steward:ai-tooling` and `/steward:projects` appear when those add-ons are on, and
-  `/steward:pr-consolidation` when `[skills] pr_consolidation = true` in `steward.toml`.
+  `/steward:pr-consolidation` when `[skills] pr_consolidation = true` in `steward.toml`. `/steward:project-files-cleanup`
+  is off until `[skills] project_files_cleanup = true`: it can delete files (only what you approve), so it never
+  arrives unasked on an upgrade.
 - **A session starts knowing what needs you.** The plugin carries one read-only hook. When a session starts, after
   `/clear` and after a compaction, it runs `steward brief --hook`. When something needs you, you see the briefing's
   lines once (until what needs you changes, or 12 hours pass), and Claude gets the one next step with its command.
@@ -141,6 +143,11 @@ merges.
 | `/steward:ai-tooling` | `[profiles] ai_tooling` | `drift` | [README](ai-tooling/README.md), [runbook](ai-tooling/runbook.md), [qualification](ai-tooling/qualification.md) |
 | `/steward:projects` | `[profiles] projects` | `scan`, `list` | [README](projects/README.md), [runbook](projects/runbook.md) |
 | `/steward:pr-consolidation` | `[skills] pr_consolidation` | (none) | [README](pr-consolidation/README.md), [rules](pr-consolidation/rules.md) |
+| `/steward:project-files-cleanup` | `[skills] project_files_cleanup` | the scan (it writes only its own report) | [SKILL.md](project-files-cleanup/SKILL.md) |
+
+`project-files-cleanup` is the one skill that isn't about the Mac's toolchain: it tidies the files a Claude project
+piles up (the project's cloud folder, Cowork and connected folders, a Code repo's working tree), and has no `steward`
+command behind it. Its evals are in `evals/` at the repo root, so they don't ship in the plugin (see `evals/README.md`).
 
 Each skill is a folder with its `SKILL.md` (what Claude reads) and the runbook or rules it follows. How they're built
 and loaded is D48 in [`docs/architecture.md`](../docs/architecture.md#decisions).

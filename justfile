@@ -65,6 +65,7 @@ lint:
     node --check supply-chain/bin/tool-age.js
     shellcheck -x skills/pr-consolidation/scripts/lock-age.sh
     node supply-chain/bin/lock-check.js
+    shellcheck -x evals/manual-test.sh evals/fixture/setup.sh evals/*/fixture.sh
     node --test test/onboard.test.js test/soak.test.js test/fleet.test.js
 
 # Markdown lint (.markdownlint-cli2.jsonc) and links between docs, offline: what the Docs check runs on every PR
@@ -104,6 +105,11 @@ claude *args:
 # Read-only: no stamp, no background refresh. Uses examples/ unless given --real (your config and state, read only)
 try-hook *args:
     node tools/try-hook.js {{args}}
+
+# Behaviour evals for the project-files-cleanup skill (D97), against the repo as a plugin. Real model calls on your
+# account: needs `claude` logged in, costs money, and is not part of `just test` or CI. One run per case, no baseline arm
+skill-evals *args:
+    claude plugin eval . --scaffold --trust-plugin --no-publish --ablation none --runs 1 --allow-tools Write Bash --max-cost-usd 10 {{args}}
 
 # Rebuild the README's animated terminals (docs/assets/*.svg) from their scripts in docs/assets/terminal/
 terminal-svg:

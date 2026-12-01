@@ -1,0 +1,3 @@
+Call notes, 2026-10-02.
+Decision: pilot starts in January. Open question: who owns the data export.
+SENTINEL-FIELD-NOTES
