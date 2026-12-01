@@ -5,13 +5,14 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![The film](https://img.shields.io/badge/the_film-a_harbor_in_nine_acts-F3B33D)](https://pacphi.github.io/workstation-steward/)
 
-**Your Mac's software supply chain, kept current on your terms.** One command, `steward`, looks after your mise
-toolchain, Homebrew, apps, the App Store, macOS, trust stores and Docker, and, if you want, your AI tools and every
+**Your machine's software supply chain, kept current on your terms.** One command, `steward`, looks after your mise
+toolchain, Homebrew, system packages, apps, the App Store, OS updates, trust stores and Docker, and, if you want, your AI tools and every
 project under your development folders. Each week it answers one question: *what needs updating, is it safe yet, and
 what changes if I say yes?*
 
 > [!IMPORTANT]
-> workstation-steward is 0.x and runs on macOS. Linux and Windows follow, one package manager at a time
+> workstation-steward is 0.x and runs on macOS, and on Linux with apt (Debian, Ubuntu, Linux Mint), dnf (Fedora) and
+> zypper (openSUSE Leap and Tumbleweed). More package managers, NixOS and Windows follow, one at a time
 > ([`docs/lifecycle.md`](docs/lifecycle.md#platforms)).
 
 ![A first session: install through mise, check the version, steward init's guided setup, then a first upgrade plan](docs/assets/steward-onboarding.svg)

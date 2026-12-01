@@ -29,7 +29,7 @@ repository; users install releases as [`../README.md`](../README.md) describes.
 
 ```text
  PRs merge to main ──► release-please keeps one release PR open:     merge it ──► tag vX.Y.Z + GitHub release
- (Conventional Commit   next version + rolling CHANGELOG.md            │          ──► tests on macOS (the tag)
+ (Conventional Commit   next version + rolling CHANGELOG.md            │          ──► tests on macOS and Linux (the tag)
   titles, squash)       (its checks wait for your approval)            │          ──► publish-guard ──► npm publish
                                                                         └─ when you decide to release      (provenance)
 ```
@@ -46,7 +46,7 @@ repository; users install releases as [`../README.md`](../README.md) describes.
    workflows to run*; those runs count as the PR's required checks. Wait for them to pass. If the PR shows no checks at
    all, close and reopen it (`gh pr close <n> && gh pr reopen <n>`): the reopen runs them too.
 3. **Merging the release PR is the release.** The workflow tags the commit, creates the GitHub release with the same
-   notes, runs the tests and lint on macOS against the tag, then publishes to npm through Trusted Publishing (no token)
+   notes, runs the tests and lint on macOS and Linux against the tag, then publishes to npm through Trusted Publishing (no token)
    with provenance, after [the publish guard](#the-publish-guard) agrees.
 
 ## Pull request titles
@@ -101,7 +101,7 @@ So the name is reserved first with an empty `0.0.0`, published by hand; every re
 ## Publishing an existing release
 
 If a release was tagged but not published (the publish job failed, or was skipped), start the workflow by hand with
-the tag. It runs the same macOS tests, guard and publish against that tag:
+the tag. It runs the same macOS and Linux tests, guard and publish against that tag:
 
 ```sh
 gh workflow run release.yml --repo pacphi/workstation-steward -f tag=v0.1.0

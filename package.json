@@ -14,7 +14,8 @@
     "steward": "bin/steward.js"
   },
   "os": [
-    "darwin"
+    "darwin",
+    "linux"
   ],
   "engines": {
     "node": ">=26"

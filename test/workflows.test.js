@@ -54,7 +54,9 @@ test('release.yml: the release is tested on Linux as well, and publish waits for
   assert.match(r.jobs.publish.if, /needs\.test-macos\.result == 'success' && needs\.test-linux\.result == 'success'/);
   const uses = JSON.stringify(r.jobs.publish);
   assert.ok(!/needs\.test\./.test(uses), 'publish reads the tag and commit from test-macos');
-  assert.equal(r.jobs.publish['runs-on'], 'macos-latest', 'publish moves to Linux only at the release step (owner, 2026-11-02)');
+  assert.equal(r.jobs.publish['runs-on'], 'ubuntu-latest', 'publish moved to Linux at the Linux release ("say it", D104)');
+  const pkg = JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  assert.deepEqual(pkg.os, ['darwin', 'linux'], 'the package ships for macOS and Linux from the same release (D104)');
 });
 
 test('test.yml: one job named test passes only when every OS job did, so main\'s required check stays test (the owner\'s idea, 2026-11-02)', () => {
