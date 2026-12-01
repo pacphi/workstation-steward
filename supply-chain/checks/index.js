@@ -96,6 +96,42 @@ const packages = id => async (ctx, out) => {
 };
 
 const minAge = ctx => ctx.cfg.policy.min_release_age_days;
+
+// electronFloor(ctx) — the oldest Electron major still given security fixes: npm's latest major less the supported ones, plus one
+async function electronFloor(ctx) {
+  detail(ctx, "Electron's latest release (npm)");
+  const latest = (await ctx.run('npm', ['view', 'electron', 'dist-tags.latest'])).stdout.trim() || '0';
+  return parseInt(latest, 10) - (ctx.policy.electron_supported_majors ?? 3) + 1;
+}
+
+// linuxApps(ctx, out) — the apps check on Linux (parity 2.2, D102): each Electron app folder and AppImage, its Electron
+// against the supported window, read from its files (lib/linuxapps.js). Read-only, as on macOS
+async function linuxApps(ctx, out) {
+  const LA = require('../../lib/linuxapps.js'), tilde = require('../../lib/config.js').tilde;
+  const dirs = LA.folders(ctx), images = LA.appImages(ctx);
+  if (!dirs.length && !images.length) { out.line('no Electron app folders or AppImages found'); return; }
+  const floor = await electronFloor(ctx);
+  if (!(floor > 0)) { out.note(`Electron's latest release couldn't be read from npm: ${dirs.length + images.length} app(s) not checked`); return; }
+  let ok = 0;
+  const judge = (name, where, v) => {
+    if (!v) return;
+    if (parseInt(v, 10) < floor) out.action(`app: ${name} (${where}) bundles Electron ${v} (supported: ${floor}+); update it, or ask the vendor`, { fix: FIX.electron(floor), name, have: `Electron ${v}`, want: `${floor}+` });
+    else ok++;
+  };
+  for (const [i, a] of dirs.entries()) {
+    detail(ctx, `${i + 1}/${dirs.length} ${a.name}`);
+    const v = a.main ? LA.electronOf(a.main) : '';
+    if (v) judge(a.name, tilde(a.dir), v);
+    else out.note(`${a.name} (${tilde(a.dir)}): an Electron app whose Electron version couldn't be read${a.main ? ` from ${path.basename(a.main)}` : ' (no program found in it)'}; not checked`);
+  }
+  for (const [i, f] of images.entries()) {
+    detail(ctx, `AppImage ${i + 1}/${images.length} ${path.basename(f)}`);
+    const r = await LA.appImageElectron(ctx, f);
+    if (r.version) judge(path.basename(f), tilde(f), r.version);
+    else if (r.why) out.note(`${path.basename(f)}: AppImage, Electron not checked: ${r.why}`);
+  }
+  if (ok) out.line(`${ok} Electron app(s) within the supported window (${floor}+)`);
+}
 // processes(ctx) — {list: [{pid, cmd, env}], error}: every process but the audit's own, its command line and, where this
 // user may read it, its environment (null when not). ps on macOS, which shows no process environment (checked on macOS
 // 27.2, 2026-11-02); /proc on Linux, since minimal installs often have no ps (the debian:13 and fedora:44 images have
@@ -264,9 +300,12 @@ const CHECKS = [
     run: packages('brew-cask'),
   },
   {
-    id: 'apps', name: 'Apps and Electron', platforms: ['macos'],
-    title: ctx => `Apps (bundle version vs Homebrew cask catalog; Electron vs its ${ctx.policy.electron_supported_majors ?? 3} supported majors)`,
+    id: 'apps', name: 'Apps and Electron', platforms: ['macos', 'linux'],
+    title: ctx => (ctx.platform === 'linux'
+      ? `Apps (Electron vs its ${ctx.policy.electron_supported_majors ?? 3} supported majors: app folders and AppImages; packages are judged above)`
+      : `Apps (bundle version vs Homebrew cask catalog; Electron vs its ${ctx.policy.electron_supported_majors ?? 3} supported majors)`),
     async run(ctx, out) {
+      if (ctx.platform === 'linux') return linuxApps(ctx, out);
       const min = minAge(ctx), majors = ctx.policy.electron_supported_majors ?? 3;
       const byApp = new Map(); // an app's name -> the casks that install an app of that name
       for (const c of (await brew.api(ctx, 'cask'))) for (const a of c.artifacts || []) for (const app of [].concat((a && a.app) || [])) {

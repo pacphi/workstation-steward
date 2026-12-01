@@ -1,6 +1,6 @@
 # Linux and NixOS parity
 
-![Revision 37](https://img.shields.io/badge/Revision-37-green) ![Revised 2026-12-01](https://img.shields.io/badge/Revised-2026--12--01-green)
+![Revision 38](https://img.shields.io/badge/Revision-38-green) ![Revised 2026-12-01](https://img.shields.io/badge/Revised-2026--12--01-green)
 
 The plan and the progress ledger for bringing the steward from macOS to Linux distributions and NixOS. Every PR in
 this work ticks its boxes here and links itself, so this page always says what is done, what is under way and what
@@ -627,7 +627,12 @@ Stage: Under way (plan approved by the owner, 2026-12-01: D1 to D6 as recommende
   `--resume` done, the audit clean, and the way back with the root in the bundle again. The first run (46559910526)
   found the handed-over line unquoted: Debian's `sed` expression held a `|` and exited 126; the line is now shell-quoted.
   Arch and Alpine come with their own releases (owner's D5).
-- [ ] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt`.
+- [ ] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt`. **First part done** (D102):
+  `steward sc audit`'s apps check runs on Linux, read-only. Electron app folders in `/opt`, `/usr/share`, `/usr/lib`,
+  `/usr/lib64` and `~/.local/share`, and AppImages in `~/Applications`, `~/.local/bin`, `~/bin` and `/opt`, each judged
+  by the Electron its program carries against the Mac's supported window. An AppImage is read with `unsquashfs`, never
+  run (owner's D3); without it, it is said "not checked" with the package to install (`squashfs-tools`, openSUSE
+  `squashfs`). Second part: Flatpak and Snap, report-only (owner's D2).
 - [x] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults. Step 0 (2026-12-01) installed
   Cursor 3.32.24's own .deb and .rpm in the Ubuntu 26.04 and Fedora 44 images: both put Node v24.22.1 at
   `/usr/share/cursor/resources/app/resources/helpers/node`, now a Linux default. Cursor's and LM Studio's AppImages
@@ -724,6 +729,7 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-12-01 | 38 | 2.2's first part (D102): the apps check on Linux, Electron app folders and AppImages judged against the supported window, AppImages read with `unsquashfs`, never run | |
 | 2026-12-01 | 37 | 2.1 done (D101; `--e2e --trust` 10 / 10 on five rows, run 46561010021): distrusted roots blocked with each family's own tool through the sudo hand-off, with a way back; `--e2e --trust` | |
 | 2026-12-01 | 36 | Milestone 2 under way (owner's plan, D1 to D6); 2.3 done (Cursor's Linux path); 2.4 done (D100): browser packages never held on apt, dnf and zypper | |
 | 2026-11-30 | 35 | zypper: Tumbleweed x86_64's real-archive run on GitHub's runner (run 46490221246), 12 / 12: the move to 20261125 past the gate and the rollback to 20261124; every zypper e2e row now passes | |

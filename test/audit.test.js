@@ -273,11 +273,11 @@ test('updaters: a dated one behind is an action with its versions, one installed
   assert.ok(w.out.includes('  ok     fine (gated, default): up to date at 1.0.1; 1.0.2 waits until 2026-10-30 07:00 UTC; 2.0.0 is a new major: yours to take'));
 });
 
-test('platforms: on Linux the macOS-only checks are skipped, trust is not; Homebrew formulae still run where brew is', async () => {
+test('platforms: on Linux the macOS-only checks are skipped, trust and apps are not; Homebrew formulae still run where brew is', async () => {
   const c = ctx({ ...BREW, 'brew list --formula --versions': '', 'brew list --formula --full-name': '' }, { platform: 'linux' });
   const w = lines();
   const r = (await audit(c, { only: ['brew-formulae', 'brew-casks', 'apps', 'app-store', 'macos', 'trust'], write: w.write }));
-  assert.deepEqual(r.skipped.sort(), ['app-store', 'apps', 'brew-casks', 'macos'], 'trust runs on Linux too (parity 0.5)');
+  assert.deepEqual(r.skipped.sort(), ['app-store', 'brew-casks', 'macos'], 'trust runs on Linux too (parity 0.5), and apps (parity 2.2)');
   assert.ok(w.out.some(l => l.startsWith('==> Homebrew formulae')));
   const none = ctx({}, { platform: 'linux' });
   const w2 = lines();
