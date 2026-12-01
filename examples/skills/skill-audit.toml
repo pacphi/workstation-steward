@@ -1,0 +1,24 @@
+# skills/skill-audit.toml: your own labels for the skill library audit (the skill-audit skill; steward skills audit).
+# Optional: without this file every default below holds and the audit still runs. Unknown keys are errors, so a typo
+# never quietly drops a grouping.
+
+# A project skill found in this many checkouts or more came from a shared tool set ("Third party"); fewer is "By you".
+shared_projects = 3
+
+# Claude Code plugin marketplaces you publish yourself: their plugins count as "By you" (Anthropic's own are built in).
+own_marketplaces = []
+
+# The other AI tools to read besides Claude. Left out, all of them: codex, gemini, copilot, grok (Grok Build, formerly Cursor), hermes.
+# tools = ["codex", "gemini"]
+
+# Skills or plugins (by folder name) that came from a vendor or course: the page's Source shows the vendor's name.
+[vendors]
+# "Acme Academy" = ["acme-os", "acme-coach"]
+
+# The name the "By plugin" view shows for a plugin folder (Anthropic's own plugins are named already).
+[plugin_names]
+# acme-os = "Acme OS"
+
+# A first-pass department and use case for skills the audit hasn't seen before; review can change them later.
+[departments]
+# acme-os = ["Productivity", "Acme upkeep"]

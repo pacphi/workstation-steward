@@ -226,7 +226,7 @@ async function walkSetup(target) {
   if (install) {
     spawnSync(process.execPath, [path.join(ENGINE, 'lib', 'skills.js'), 'install', ...(install.project ? ['--project', install.project] : [])],
       { cwd: ENGINE, stdio: 'inherit', env: { ...process.env, STEWARD_INSTANCE: target, STEWARD_CWD: process.cwd() } });
-  } else console.log('Later: steward skills install [--project <path>]; [skills] pr_consolidation in steward.toml adds PR consolidation, project_files_cleanup adds the project files cleanup');
+  } else console.log('Later: steward skills install [--project <path>]; [skills] pr_consolidation in steward.toml adds PR consolidation, project_files_cleanup adds the project files cleanup, skill_audit the skill library audit');
   return set;
 }
 

@@ -44,6 +44,7 @@ projects = false                           # discovery, the registry and onboard
 [skills]
 pr_consolidation = false                   # add the pr-consolidation skill to the steward plugin (steward skills …)
 project_files_cleanup = false              # add the project-files-cleanup skill (Claude project files; it deletes only what you approve)
+skill_audit = false                        # add the skill-audit skill: a page of every skill your AI tools can load (skills/skill-audit.toml)
 
 [ioc]
 extra_roots = []                           # extra folders swept for indicators of compromise

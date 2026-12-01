@@ -202,6 +202,7 @@ consolidation, the rules) beside it, so it keeps the same release-age gate and t
 | `/steward:projects` | "what new projects are there", "onboard this repo" (with the projects add-on) |
 | `/steward:pr-consolidation` | "consolidate the Dependabot PRs in owner/repo" (with `[skills] pr_consolidation`) |
 | `/steward:project-files-cleanup` | "clean up this project's files", "what can I delete here" (with `[skills] project_files_cleanup`) |
+| `/steward:skill-audit` | "audit my skills", "set up the skill audit's weekly refresh" (with `[skills] skill_audit`; [guide](docs/skill-audit.md)) |
 
 `project-files-cleanup` is broader than toolchain upkeep: it covers Claude project files (the cloud project folder,
 Cowork and connected folders, a Code repo's working tree).

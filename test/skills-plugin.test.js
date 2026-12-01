@@ -54,9 +54,9 @@ test('skills path: one line, only the skills the config turns on, the same folde
   assert.equal(JSON.parse(fs.readFileSync(path.join(out, '.claude-plugin', 'plugin.json'), 'utf8')).name, 'steward');
   assert.equal(off.run(['path']).stdout.trim(), out, 'same content, same folder');
 
-  const on = setup('path-on', '[profiles]\nai_tooling = true\nprojects = true\n[skills]\npr_consolidation = true\nproject_files_cleanup = true\n');
+  const on = setup('path-on', '[profiles]\nai_tooling = true\nprojects = true\n[skills]\npr_consolidation = true\nproject_files_cleanup = true\nskill_audit = true\n');
   const all = on.run(['path']).stdout.trim();
-  assert.deepEqual(fs.readdirSync(path.join(all, 'skills')).sort(), ['ai-tooling', 'fix', 'pr-consolidation', 'project-files-cleanup', 'projects', 'supply-chain']);
+  assert.deepEqual(fs.readdirSync(path.join(all, 'skills')).sort(), ['ai-tooling', 'fix', 'pr-consolidation', 'project-files-cleanup', 'projects', 'skill-audit', 'supply-chain']);
   assert.ok(fs.statSync(path.join(all, 'skills', 'pr-consolidation', 'scripts', 'lock-age.sh')).mode & 0o100, 'scripts stay executable');
 });
 
