@@ -164,3 +164,21 @@ test('trust source through the hand-off: handed over (4), --resume finds it bloc
   assert.equal(await RH.rollback(c, T.source, rp, { tty: true, spawn, print: () => {}, ask: async () => true }), 0);
   assert.deepEqual(ran, [`sudo rm -f ${items[0].dest}`, 'sudo update-ca-trust extract']);
 });
+
+test('the handed-over line quotes what the shell would read otherwise: Debian\'s sed expression reaches sed as written (the first --e2e --trust run)', async () => {
+  const deb = sysroot('t-deb-q', 'etc/ssl/certs/ca-certificates.crt');
+  put(path.join(deb, 'usr/share/ca-certificates/mozilla/Still_Trusted.crt'), `${PEM}\n`);
+  put(path.join(deb, 'etc/ca-certificates.conf'), "mozilla/Still_Trusted.crt\n");
+  const c = tctx('deb-q', 'debian', deb);
+  const items = await T.source.outdated(c);
+  const out = [];
+  assert.equal(await RH.upgrade(c, T.source, items, { tty: false, print: l => out.push(l) }), 4);
+  const line = out.find(l => /^\s+sudo /.test(l)).trim();
+  assert.equal(line, "sudo sed -i -e 's|^mozilla/Still_Trusted\\.crt$|!mozilla/Still_Trusted.crt|' /etc/ca-certificates.conf && sudo update-ca-certificates --fresh");
+  // the shell hands sed exactly the expression the steward built
+  const conf = path.join(deb, 'conf-q');
+  fs.writeFileSync(conf, 'mozilla/Still_Trusted.crt\n');
+  const cmd = line.split(' && ')[0].replace(/^sudo /, '').replace('/etc/ca-certificates.conf', conf);
+  require('child_process').execFileSync('bash', ['-c', cmd]);
+  assert.equal(fs.readFileSync(conf, 'utf8'), '!mozilla/Still_Trusted.crt\n');
+});
