@@ -45,7 +45,7 @@ combination we claim.
 | [2. Linux apps and trust](#milestone-2-linux-apps-and-trust-stores) | Flatpak, Snap, AppImage and the Electron window; trust store per family | Under way | 4 / 6 |
 | [3. NixOS](#milestone-3-nixos) | The flake or channel as a whole, with generations as the way back | Not started | 0 / 6 |
 | [Testing](#testing-the-ci-matrix-and-install-checks) | A CI row and an install-check row for every combination we claim | Under way | 5 / 7 |
-| [The Linux release](#the-linux-release-the-bar) | 0.11.0: Milestone 0, apt, dnf and zypper at full parity | Under way | 5 / 8 |
+| [The Linux release](#the-linux-release-the-bar) | 0.11.0: Milestone 0, apt, dnf and zypper at full parity | Done | 8 / 8 |
 | [Decisions](#decisions) | The choices the work depends on | All made | 12 / 12 |
 
 ## How to use this ledger
@@ -143,16 +143,17 @@ ticked.
   (apt #101 to #108; dnf #112 to #115; zypper #117 to #119, #126, #129, #130, #139, #140).
 - [x] **Their apps and trust items:** 2.1 for the Debian, Red Hat and SUSE families; 2.2 to 2.4 on their
   distributions (#142; D100 to D103).
-- [ ] **CI green** on the oldest and newest supported release of Debian, Ubuntu, Linux Mint, Fedora, openSUSE Leap
-  and Tumbleweed.
-- [ ] **Install check, worktree mode,** from the release commit on every one of those rows (T.7):
-  `gh workflow run install-check.yml -f ref=<release commit>`.
+- [x] **CI green** on the oldest and newest supported release of Debian, Ubuntu, Linux Mint, Fedora, openSUSE Leap
+  and Tumbleweed (Tests on `main` at 1511922, every row; and on the release PR, #85).
+- [x] **Install check, worktree mode,** from the release commit on every one of those rows (T.7):
+  `gh workflow run install-check.yml -f ref=<release commit>` (1511922, the Mac and all twelve rows, run 46714939202).
 - [x] **End-to-end runs** (`--e2e`) pass for apt, dnf and zypper ([the e2e results](#milestone-1-linux-one-package-manager-at-a-time);
   Tumbleweed x86_64 12 / 12, run 46490221246; Leap 16.1 21 / 21; Tumbleweed ARM 17 / 17).
 - [x] **Say it:** `package.json` `os` adds `linux`, the publish job moves to `ubuntu-latest`, and the README and [`../lifecycle.md`](../lifecycle.md#platforms)
   say the steward runs on Linux with apt, dnf and zypper (D104).
-- [ ] **Release,** then the install check in npm mode on every row before the release is announced. A failure there is
-  fixed in 0.11.1.
+- [x] **Release,** then the install check in npm mode on every row before the release is announced. A failure there is
+  fixed in 0.11.1. (0.11.0, 2026-12-01; npm mode on the Mac and all twelve rows, run 46721163027. Its first run failed
+  on the check's own PATH order, fixed in `tools/` by #145, D105, so no 0.11.1 was needed.)
 
 **An urgent fix during the hold** (owner, 2026-11-01). New policy data (an IOC, a distrusted root, an exception) goes
 into the owner's instance `host.toml` first, which needs no release. If code must ship, it goes out as a Mac-only
@@ -736,6 +737,7 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-12-01 | 41 | 0.11.0 released, the first for Linux (npm 2026-12-01 18:50 UTC, provenance commit 1ce86e4 = the tag): CI green on every row and the worktree install check from the release commit (1511922, run 46714939202) ticked; the install check in npm mode passed on the Mac and all twelve rows (run 46721163027), after #145 (D105) fixed the check's own PATH order, which had failed every row in run 46719551532; the explainer brought up to date | |
 | 2026-12-01 | 40 | The Linux release's "say it" (D104): `package.json` `os` names `linux`, publish runs on `ubuntu-latest`, the README and `lifecycle.md` say Linux with apt, dnf and zypper; the bar ticks the boxes already proven (apt, dnf and zypper; their apps and trust items; the e2e runs), and "Where we are" catches up | |
 | 2026-12-01 | 39 | 2.2 done (D103): Flatpak and Snap reported against the wait, never held; Electron read inside snaps and Flatpak apps; `e2e.yml` with `apps` 9 / 9 on GitHub's runner (run 46564044188). Milestone 2's 2.1 to 2.4 are done for the Debian, Red Hat and SUSE families | |
 | 2026-12-01 | 38 | 2.2's first part (D102): the apps check on Linux, Electron app folders and AppImages judged against the supported window, AppImages read with `unsquashfs`, never run | |
