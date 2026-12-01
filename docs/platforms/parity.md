@@ -617,7 +617,11 @@ Stage: Under way (plan approved by the owner, 2026-12-01: D1 to D6 as recommende
   SUSE, Arch and Alpine. It needs root, so it goes through D-b's hand-off (sudo at your terminal, else handed over). First test cases: the
   Fedora 44 and Tumbleweed images, which still trust `emSign ECC Root CA - G3` (found by 0.5).
 - [ ] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt`.
-- [ ] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults.
+- [x] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults. Step 0 (2026-12-01) installed
+  Cursor 3.32.24's own .deb and .rpm in the Ubuntu 26.04 and Fedora 44 images: both put Node v24.22.1 at
+  `/usr/share/cursor/resources/app/resources/helpers/node`, now a Linux default. Cursor's and LM Studio's AppImages
+  unpack only while running, so they have no path to list; ChatGPT has no Linux app. The Codex and LM Studio paths
+  under your home, and the Cursor Agent folder, already held on Linux. A curated list only (owner's D4, 2026-12-01).
 - [x] **2.4 Browsers kept current on Linux:** Linux names in the engine's `always_current` defaults (D100): apt, dnf and
   zypper take a browser package at once, never held, and its dependencies still wait out the gate. Names from step 0
   (2026-12-01, the pinned images): Debian `firefox-esr` and `chromium`; Ubuntu's `firefox` and `chromium-browser` are
@@ -709,7 +713,7 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
-| 2026-12-01 | 36 | Milestone 2 under way (owner's plan, D1 to D6); 2.4 done (D100): browser packages never held on apt, dnf and zypper | |
+| 2026-12-01 | 36 | Milestone 2 under way (owner's plan, D1 to D6); 2.3 done (Cursor's Linux path); 2.4 done (D100): browser packages never held on apt, dnf and zypper | |
 | 2026-11-30 | 35 | zypper: Tumbleweed x86_64's real-archive run on GitHub's runner (run 46490221246), 12 / 12: the move to 20261125 past the gate and the rollback to 20261124; every zypper e2e row now passes | |
 | 2026-11-30 | 34 | zypper: `--e2e` for Tumbleweed on x86_64 (D99): the snapshot mode's own run, written; the plan against the archive's list and folder times, a declined prompt, the hand-off with `--resume`, and the rollback at a terminal by the chain back. It needs native x86_64, so `.github/workflows/e2e.yml` runs it on GitHub's runner, by hand | |
 | 2026-11-30 | 33 | zypper: Leap 16.1's real-repo run on the Mac, 21 / 21, and its install check; both Leap rows now pass `--e2e` | |

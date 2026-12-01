@@ -17,6 +17,9 @@
 # skipped). Patch them by updating the app.
 vendored_node = [
   { path = "/Applications/Cursor.app/Contents/Resources/app/resources/helpers/node", platforms = ["macos"] },
+  # Cursor's .deb and .rpm (parity 2.3; found by installing 3.32.24 in the Ubuntu 26.04 and Fedora 44 images,
+  # 2026-12-01: Node v24.22.1). Its AppImage unpacks only while running, so there's no path to list
+  { path = "/usr/share/cursor/resources/app/resources/helpers/node", platforms = ["linux"] },
   "~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
   { path = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node", platforms = ["macos"] },
   { path = "/Applications/LM Studio.app/Contents/Resources/app/.webpack/bin/node", platforms = ["macos"] },
