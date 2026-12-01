@@ -104,3 +104,20 @@ test('install check: a row passes on exit 0 and the script\'s last line; its SUM
   assert.equal(L.icPassed('SUMMARY on main: yes\n', 0), false, 'it stopped before the end');
   assert.deepEqual(L.icSummary(out), ['on main: yes', '1. worktree mode: `release 0.10.1 (HEAD@9f80e41)`']);
 });
+
+test('install-check.sh: activate puts what mise manages in front of the launchers, so npm mode finds the npm steward (D105)', () => {
+  // a stand-in mise whose activate and hook-env put its tool folder first, as the real one does
+  const home = tmp();
+  const bin = path.join(home, 'fake-mise-bin');
+  const tools = path.join(home, 'mise-tools');
+  const launchers = path.join(home, '.local', 'bin');
+  for (const d of [bin, tools, launchers]) fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(bin, 'mise'), `#!/bin/sh\necho 'export PATH="${tools}:$PATH"'\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(tools, 'steward'), '#!/bin/sh\necho npm\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(launchers, 'steward'), '#!/bin/sh\necho worktree\n', { mode: 0o755 });
+  const run = extra => spawnSync('bash', ['-c', `source "${SCRIPT}"; activate; ${extra}steward`], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, HOME: home } });
+  assert.equal(run('').stdout.trim(), 'npm', 'a tool mise manages wins over the launcher');
+  assert.equal(run('activate; activate; ').stdout.trim(), 'npm', 'and still does after activate runs again');
+  fs.rmSync(path.join(tools, 'steward'));
+  assert.equal(run('').stdout.trim(), 'worktree', 'with none in mise (worktree mode, or after the rollback), the launcher answers');
+});

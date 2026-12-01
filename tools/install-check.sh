@@ -52,11 +52,14 @@ ic_on_main() {
   else echo "NOT on main: doesn't count for the release bar"; fi
 }
 
-# activate — mise on PATH the way a maintainer's shell has it (mise activate, no shims), then the launchers
+# activate — PATH the way a maintainer's shell has it: the launchers' folder in the profile's PATH, then mise activate
+# (no shims) in front of it. A tool mise manages wins over a launcher of the same name, so in npm mode `steward` is the
+# npm package, and after the rollback, with no npm:workstation-steward in the config, the worktree launcher again. The
+# launchers went in front of mise until 0.11.0's npm-mode run found it: `steward` stayed the worktree copy (D105)
 activate() {
+  case ":${PATH}:" in *":${HOME}/.local/bin:"*) ;; *) export PATH="${HOME}/.local/bin:${PATH}" ;; esac
   eval "$(mise activate bash)"
   eval "$(mise hook-env -s bash)"
-  export PATH="${HOME}/.local/bin:${PATH}"
   hash -r
 }
 
