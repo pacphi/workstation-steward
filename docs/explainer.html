@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Workstation Steward</title>
-<meta name="description" content="A cinematic, interactive tour of workstation-steward: why it exists, who it is for, the release-age gate, the pilot that comes aboard in Claude Code, per-project onboarding, and how to start.">
+<meta name="description" content="A cinematic, interactive tour of workstation-steward: why it exists, who it is for, the release-age gate, the pilot that comes aboard in Claude Code, per-project onboarding, the optional skill audit and project files cleanup, and how to start.">
 <meta property="og:title" content="Workstation Steward">
 <meta property="og:description" content="A harbormaster for everything that lands on your machine, and a pilot when you need one.">
 <meta name="theme-color" content="#061820">
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Serif:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: a film in ten acts. One dark harbor at dusk is the only world; full-bleed title cards open each act;
+/* Layout: a film in eleven acts. One dark harbor at dusk is the only world; full-bleed title cards open each act;
    content sits in a 1180px column with a 16px+ safe gutter. Amber is the accent (sodium harbor light); red and
    green are the ships' sidelights and mean held / cleared, never decoration. */
 :root{
@@ -66,7 +66,7 @@ dfn{font-style:normal;color:var(--chalk);border-bottom:2px solid var(--lamp-deep
 .rail{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);z-index:50}
 .rail ol{list-style:none;margin:0;padding:0 12px 0 0;display:flex;flex-direction:column;gap:12px;border-right:2px solid var(--line)}
 .rail a{display:flex;align-items:center;justify-content:flex-end;gap:9px;text-decoration:none;color:var(--mist);font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
-/* each chapter numeral sits in a pill wide enough for VIII (all ten the same width), centered both ways; letter-spacing adds a gap after the
+/* each chapter numeral sits in a pill wide enough for VIII (all eleven the same width), centered both ways; letter-spacing adds a gap after the
    last letter, so the left padding gets the same to keep the numeral centered */
 .rail a span{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:52px;height:24px;padding:0 8px 0 calc(8px + .1em);border-radius:999px;border:1.5px solid var(--line-2);background:var(--sea);font-weight:600;line-height:1}
 .rail a em{font-style:normal;opacity:0;transform:translateX(6px);transition:opacity .25s,transform .25s;white-space:nowrap}
@@ -353,7 +353,7 @@ pre.toml i{color:var(--mist);font-style:normal}
 /* Act III: five rule cards in one row on a wide screen; a stamp is as wide as its word, never stretched */
 @media (min-width:1100px){.rules{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .ship .stamp{justify-self:end;width:max-content}
-/* the gate's "your call" items carry class ask, which Act X's .ask grid also styles: keep them out of it */
+/* the gate's "your call" items carry class ask, which Act XI's .ask grid also styles: keep them out of it */
 .ship .stamp.ask{display:block;margin-top:0;grid-template-columns:none}
 .ship .ship-svg.ask{display:block;margin-top:0}
 
@@ -387,7 +387,7 @@ pre.toml i{color:var(--mist);font-style:normal}
 .lookout li b{display:block;color:var(--chalk)}
 .lookout .note{margin:12px 0 0}
 
-/* ---- Act X: the eight ---- */
+/* ---- Act XI: the eight ---- */
 .eight{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .eight li{display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr);gap:12px;font-size:14.5px;color:var(--fog);align-items:baseline;border-top:1px dashed var(--line);padding-top:6px}
 .eight li:first-child{border-top:0;padding-top:0}
@@ -451,7 +451,54 @@ pre.toml i{color:var(--mist);font-style:normal}
 .lineage{margin-top:22px;padding:18px 20px;border-radius:14px;border:1px solid var(--line);background:rgba(4,19,26,.5);font-size:15.5px;color:var(--fog)}
 .lineage b{color:var(--chalk)}
 
-/* ---- Act VIII: ledger ---- */
+/* ---- Act VIII: the chart room and the hold ---- */
+.sa-tag{display:inline-block;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:1px 8px;border:1px solid currentColor;vertical-align:1px}
+.sa-tag.new{color:var(--starboard-ink)}.sa-tag.chg{color:var(--lamp)}.sa-tag.gone{color:var(--port-ink)}
+.chartroom{margin-top:30px;background:linear-gradient(180deg,#0B2530,#081C25);border:1px solid var(--line-2);border-radius:18px;padding:18px clamp(14px,2vw,22px) 20px;min-width:0;
+  background-image:linear-gradient(rgba(210,178,107,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(210,178,107,.06) 1px,transparent 1px);background-size:44px 44px}
+.sa-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.sa-week{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sa-wk{font-family:var(--f-mono);font-size:12px;color:var(--brass);letter-spacing:.08em;text-transform:uppercase}
+.sa-count{margin:12px 0 14px;font-family:var(--f-mono);font-size:13px;color:var(--fog)}
+.sa-count b{color:var(--chalk)}
+.sa-table{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:980px){.sa-table{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
+.sa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px;min-width:0}
+.chart{position:relative;text-align:left;background:var(--paper);color:var(--paper-ink);border:0;border-radius:6px 6px 6px 14px;padding:11px 12px 10px;cursor:pointer;min-width:0;
+  box-shadow:0 10px 22px -14px rgba(0,0,0,.9),inset 0 0 0 1px var(--paper-rule);transition:opacity .35s,transform .35s,filter .35s;font-family:var(--f-body)}
+.chart::after{content:"";position:absolute;inset:auto 0 0 auto;width:16px;height:16px;background:linear-gradient(135deg,transparent 50%,var(--paper-rule) 50%);border-radius:0 0 0 12px}
+.chart:hover{transform:translateY(-2px) rotate(-.4deg)}
+.chart.on{box-shadow:0 0 0 3px var(--lamp),0 10px 22px -14px rgba(0,0,0,.9)}
+.chart.dim{opacity:.22;filter:grayscale(1)}
+.chart.gone{opacity:.5;text-decoration:line-through;text-decoration-color:var(--port)}
+.chart b{display:block;font-family:var(--f-mono);font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.chart small{display:block;font-size:11.5px;color:#5A6A6E;margin-top:2px;overflow-wrap:anywhere}
+.chart .dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.chart .dots i{font-style:normal;font-family:var(--f-mono);font-size:9.5px;font-weight:600;letter-spacing:.04em;padding:1px 5px;border-radius:999px;background:rgba(28,43,48,.1);color:var(--paper-ink)}
+.chart .dots i.hit{background:var(--paper-ink);color:var(--paper)}
+.stamp{position:absolute;top:8px;right:8px;font-family:var(--f-display);font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:0 6px;border:2px solid;border-radius:4px;transform:rotate(6deg);opacity:.85}
+.stamp.keep{color:#1F7A55}.stamp.merge{color:#9A6A08}.stamp.rebuild{color:#3A5E9A}.stamp.retire{color:#B23A30}.stamp.unrev{color:#6B7A7E;border-style:dashed}
+.chart .flag{position:absolute;top:-8px;left:10px}
+.chart .stamp{position:static;display:inline-block;margin:0 0 6px;font-size:11px;transform:rotate(-3deg)}
+.chart.flagged{padding-top:17px}
+.chart .flag .sa-tag{background:var(--sea)}
+.sa-drawer{background:var(--hull);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0;font-size:15px;color:var(--fog)}
+.sa-drawer h3{font-family:var(--f-mono);font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--chalk);margin:0 0 4px;overflow-wrap:anywhere}
+.sa-drawer dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:12px 0 0}
+.sa-drawer dt{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mist);padding-top:3px}
+.sa-drawer dd{margin:0;color:var(--fog);overflow-wrap:anywhere}
+.sa-drawer dd code{color:var(--chalk)}
+.sa-drawer .why{margin:12px 0 0;font-family:var(--f-serif);font-style:italic;font-size:17px;color:var(--chalk)}
+.hold-split{margin-top:56px}
+.hold-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:#06171F}
+.hold-pick[hidden]{display:none}
+.hold-pick .hp-l{font-family:var(--f-mono);font-size:12px;color:var(--mist)}
+.hold-pick .chips button:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.term-body .you{color:var(--chalk)}
+.term-body .you::before{content:"> ";color:var(--lamp)}
+.term-body .bk{color:var(--chalk)}
+
+/* ---- Act IX: ledger ---- */
 .ledger{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:8px}
 @media (min-width:860px){.ledger{grid-template-columns:1fr 1fr}}
 .ledger .panel h3{display:flex;align-items:center;gap:10px}
@@ -481,7 +528,7 @@ pre.toml i{color:var(--mist);font-style:normal}
 .cfg-out .src{color:var(--mist)}
 .cfg-out .src.yours{color:var(--starboard-ink)}
 
-/* ---- Act IX: horizon ---- */
+/* ---- Act X: horizon ---- */
 .horizon{position:relative;margin-top:8px;border-radius:20px;overflow:hidden;border:1px solid var(--line-2);background:linear-gradient(180deg,#071B24 0%,#0D3443 54%,#1E464B 57%,#0A2631 59%,#061820 100%)}
 .horizon svg{display:block;width:100%;height:auto}
 .horizon .lh{transition:opacity .3s}
@@ -508,7 +555,7 @@ pre.toml i{color:var(--mist);font-style:normal}
 .feat li .pl{width:20px;height:20px;border-radius:50%;border:1.5px dashed var(--mist);margin-top:2px}
 .feat li .tagp{display:inline-block;font-family:var(--f-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mist);border:1px solid var(--line-2);border-radius:999px;padding:0 6px;margin-left:6px;vertical-align:2px}
 
-/* ---- Act X: start ---- */
+/* ---- Act XI: start ---- */
 .steps{counter-reset:s;list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
 .steps li{counter-increment:s;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;background:var(--hull);border:1px solid var(--line);border-radius:14px;padding:16px}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--lamp);color:#1a1200;font:900 20px var(--f-display)}
@@ -595,9 +642,10 @@ pre.block{margin:10px 0 0;background:#04131A;border:1px solid var(--line);border
     <li><a href="#act-5"><em>The pilot</em><span>V</span></a></li>
     <li><a href="#act-6"><em>Four berths</em><span>VI</span></a></li>
     <li><a href="#act-7"><em>Every vessel</em><span>VII</span></a></li>
-    <li><a href="#act-8"><em>The ledger</em><span>VIII</span></a></li>
-    <li><a href="#act-9"><em>The horizon</em><span>IX</span></a></li>
-    <li><a href="#act-10"><em>Cast off</em><span>X</span></a></li>
+    <li><a href="#act-8"><em>Charts</em><span>VIII</span></a></li>
+    <li><a href="#act-9"><em>The ledger</em><span>IX</span></a></li>
+    <li><a href="#act-10"><em>The horizon</em><span>X</span></a></li>
+    <li><a href="#act-11"><em>Cast off</em><span>XI</span></a></li>
   </ol>
 </nav>
 
@@ -635,13 +683,13 @@ pre.block{margin:10px 0 0;background:#04131A;border:1px solid var(--line);border
   <div id="lantern" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">
-      <p class="eyebrow">A film in ten acts · release 0.11.0</p>
+      <p class="eyebrow">A film in eleven acts · release 0.11.0</p>
       <h1>Workstation Steward</h1>
       <p class="dek">A harbormaster for everything that lands on your machine, and a pilot when you need one.</p>
       <p class="sub">Your machine runs hundreds of tools from many sources, and each one updates on its own schedule. The steward is the one place that decides what is allowed in, and when. With its skills installed, open Claude Code and it tells you, once, what needs you; answer in plain words. Nothing changes without your word, and every change can be undone.</p>
       <div class="hero-actions">
         <a class="btn primary" href="#act-1">Start the film</a>
-        <a class="btn" href="#act-10">Skip to the install</a>
+        <a class="btn" href="#act-11">Skip to the install</a>
       </div>
       <ul class="badges" aria-label="At a glance">
         <li>macOS and Linux today</li>
@@ -733,7 +781,7 @@ pre.block{margin:10px 0 0;background:#04131A;border:1px solid var(--line);border
       <ul>
         <li>you want updates to happen silently in the background. Nothing changes on its own, on purpose: the only thing that runs unasked is a short look that reads and never writes.</li>
         <li>you want a window to click in. It is a conversation in Claude Code, and eight commands for when you'd rather type.</li>
-        <li>you work on Windows today, or on a Linux without apt, dnf or zypper. macOS and those three came first; the rest is charted in Act IX.</li>
+        <li>you work on Windows today, or on a Linux without apt, dnf or zypper. macOS and those three came first; the rest is charted in Act X.</li>
       </ul>
     </div>
   </div>
@@ -1080,8 +1128,72 @@ inside_tools = <b id="toml-inside">true</b></pre>
 <!-- ================= ACT VIII ================= -->
 <section class="act" id="act-8" aria-labelledby="h-act8">
   <div class="act-card"><div class="glow"></div><div class="wrap">
-    <p class="act-no"><b>VIII</b> Your data</p>
-    <h2 id="h-act8" class="rv">The ledger is yours</h2>
+    <p class="act-no"><b>VIII</b> Optional skills</p>
+    <h2 id="h-act8" class="rv">The chart room and the hold</h2>
+    <p class="dek rv" data-d="1">Two more hands you can sign aboard. One keeps a chart of every skill your AI tools can load. One clears the hold of files that already have a home.</p>
+  </div></div>
+  <div class="wrap act-body">
+    <div class="split even">
+      <div class="prose rv">
+        <p class="lead">A skill is a folder with a <code>SKILL.md</code> in it. They arrive from everywhere: plugins and marketplaces, the ones you write, the ones a repo carries. And Claude is no longer the only tool reading them.</p>
+        <p>Codex, Gemini CLI, GitHub Copilot, Grok Build (the app that was Cursor) and Hermes Agent each load skills from their own folders, and several also read Claude's and the shared <code>.agents</code> folder. One skill can be aboard four tools at once. Two can do the same job under different names. Nobody keeps the chart.</p>
+        <p><strong>The skill audit</strong> keeps it. <code>steward skills audit</code> reads every folder each tool loads and draws one page: where each skill came from, which tools can load it, which skills point at each other, and a verdict, <em>Keep, Merge, Rebuild</em> or <em>Retire</em>, that you or Claude fill in. It only reads. The page goes where you publish it: a private claude.ai page, until you share it.</p>
+      </div>
+      <div class="prose rv" data-d="1">
+        <p class="lead">Try it. Pick a tool to see what it can load, open any chart, then let a week go by.</p>
+        <p>Each Monday at 02:00, in your own time zone, a scheduled task runs the audit again. Every verdict, note and recommendation is carried forward, and what changed is marked: <span class="sa-tag new">new</span> <span class="sa-tag chg">changed</span> <span class="sa-tag gone">gone</span>. A <b>Refresh now</b> button on the page starts the same task when you can't wait. Labels only you know, such as which vendor a plugin came from, go in an optional <code>skills/skill-audit.toml</code>; without it every default holds.</p>
+        <p>Or ask the pilot: <q>which of my skills overlap?</q></p>
+      </div>
+    </div>
+    <div class="chartroom rv" id="chartroom">
+      <div class="sa-top">
+        <div class="chips" role="group" aria-label="Show the skills one tool can load" id="sa-tools"></div>
+        <div class="sa-week"><span id="sa-week" class="sa-wk" aria-live="polite"></span><button class="tbtn primary" id="sa-next" type="button">Next Monday ▸</button><button class="tbtn" id="sa-reset" type="button">Reset</button></div>
+      </div>
+      <p class="sa-count" id="sa-count" aria-live="polite"></p>
+      <div class="sa-table">
+        <div class="sa-grid" id="sa-grid"></div>
+        <aside class="sa-drawer" id="sa-drawer" aria-live="polite"></aside>
+      </div>
+      <p class="caption">Sample charts in the shape the audit writes. On your machine it is every skill, often hundreds; the sources for each tool's folders are in <code>docs/skill-audit.md</code>.</p>
+    </div>
+
+    <div class="split even hold-split">
+      <div class="prose rv">
+        <h3>Below decks</h3>
+        <p class="lead">Wherever Claude works, working files pile up: drafts, backups, staging copies, screenshots, chat uploads. Nothing ever clears them.</p>
+        <p><strong>Project files cleanup</strong> works the hold the way a careful mate would. A <dfn>scan</dfn> changes nothing: it lists every folder, finds the ones a scheduled task or page still reads, checks each copy against its permanent home by name and size, and sorts everything into six lettered buckets, each with its evidence. Then it stops and waits.</p>
+        <p>It applies only the letters you name, in your own words. It copies, verifies, and only then deletes; it never deletes the only copy of anything. Live files stay, whatever their age, and anything it isn't sure of goes in <em>Your call</em>. A scheduled run scans and reports. It never applies.</p>
+      </div>
+      <div class="rv" data-d="1">
+        <div class="term" id="hold">
+          <div class="term-bar"><i></i><i></i><i></i><span>Claude · project files</span></div>
+          <div class="term-body" id="hold-body" tabindex="0" aria-label="A Claude session cleaning a project's files" aria-live="polite"><span class="dim">Press Scan. Nothing changes until you approve buckets.</span>
+</div>
+          <div class="hold-pick" id="hold-pick" hidden>
+            <span class="hp-l">Approve:</span>
+            <div class="chips" role="group" aria-label="Buckets to apply" id="hold-chips"></div>
+          </div>
+          <div class="term-actions">
+            <button class="tbtn primary" id="hold-scan" type="button">Scan</button>
+            <button class="tbtn" id="hold-apply" type="button" disabled>Apply the buckets I picked</button>
+            <button class="tbtn" id="hold-clear" type="button">Clear</button>
+          </div>
+        </div>
+        <p class="caption">Retold from the skill's own rules (<code>skills/project-files-cleanup/SKILL.md</code>) and the fixture its evals run against.</p>
+      </div>
+    </div>
+    <div class="lineage rv">
+      <b>Both are off until you sign them on.</b> In <code>steward.toml</code>, set <code>skill_audit = true</code> or <code>project_files_cleanup = true</code> under <code>[skills]</code> (Act IX shows the line), then run <code>steward skills install</code>. Turn one off and the next install takes it back out.
+    </div>
+  </div>
+</section>
+
+<!-- ================= ACT IX ================= -->
+<section class="act" id="act-9" aria-labelledby="h-act9">
+  <div class="act-card"><div class="glow"></div><div class="wrap">
+    <p class="act-no"><b>IX</b> Your data</p>
+    <h2 id="h-act9" class="rv">The ledger is yours</h2>
     <p class="dek rv" data-d="1">The engine holds none of your data. Your policy is a few plain lines, with defaults you can change.</p>
   </div></div>
   <div class="wrap act-body">
@@ -1114,11 +1226,11 @@ inside_tools = <b id="toml-inside">true</b></pre>
   </div>
 </section>
 
-<!-- ================= ACT IX ================= -->
-<section class="act" id="act-9" aria-labelledby="h-act9">
+<!-- ================= ACT X ================= -->
+<section class="act" id="act-10" aria-labelledby="h-act10">
   <div class="act-card"><div class="glow"></div><div class="wrap">
-    <p class="act-no"><b>IX</b> Now and next</p>
-    <h2 id="h-act9" class="rv">The horizon</h2>
+    <p class="act-no"><b>X</b> Now and next</p>
+    <h2 id="h-act10" class="rv">The horizon</h2>
     <p class="dek rv" data-d="1">What ships today, lit. What is charted next, in outline.</p>
   </div></div>
   <div class="wrap act-body">
@@ -1171,6 +1283,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <li><span class="ck">✓</span><span><b>The gate, the soak and the way back:</b> a 3-day release-age gate with the advisory exception, old installs kept 3 days, <code>steward rollback</code>.</span></li>
           <li><span class="ck">✓</span><span><b>Same-day Node security releases</b> through <code>steward sc node-patch</code>: checksummed, byte-checked, with the previous Node kept.</span></li>
           <li><span class="ck">✓</span><span><b>AI tooling add-on:</b> Ruflo, AgentDB, AQE, Brain and RuVector. Drift checks, repinning, and guards that keep self-updates and daemons off.</span></li>
+          <li><span class="ck">✓</span><span><b>Two optional skills (Act VIII):</b> the skill audit charts every skill Claude, Codex, Gemini CLI, GitHub Copilot, Grok Build and Hermes can load, refreshed each Monday; project files cleanup scans a project's files and applies only the buckets you name.</span></li>
           <li><span class="ck">✓</span><span><b>Projects add-on:</b> scan, decide, onboard, reconcile and offboard, with a registry of your decisions.</span></li>
           <li><span class="ck">✓</span><span><b>Fleet:</b> Renovate patterns, a repo's bot PRs folded into one verified PR, checkouts brought level after merges: <code>steward fleet tidy</code> runs <code>fleet sync</code> (fast-forward only) and <code>fleet prune-merged</code> (merged branches only) with one yes.</span></li>
           <li><span class="ck">✓</span><span><b>Signed build provenance</b> on every release since 0.1.0, and your config kept in step with its repo by <code>steward config sync</code>.</span></li>
@@ -1192,11 +1305,11 @@ inside_tools = <b id="toml-inside">true</b></pre>
   </div>
 </section>
 
-<!-- ================= ACT X ================= -->
-<section class="act" id="act-10" aria-labelledby="h-act10">
+<!-- ================= ACT XI ================= -->
+<section class="act" id="act-11" aria-labelledby="h-act11">
   <div class="act-card"><div class="glow"></div><div class="wrap">
-    <p class="act-no"><b>X</b> Start</p>
-    <h2 id="h-act10" class="rv">Cast off</h2>
+    <p class="act-no"><b>XI</b> Start</p>
+    <h2 id="h-act11" class="rv">Cast off</h2>
     <p class="dek rv" data-d="1">Four steps aboard. Then ask the pilot, or type one of eight.</p>
   </div></div>
   <div class="wrap act-body">
@@ -1297,6 +1410,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/briefing.md" rel="noopener">docs/briefing.md</a>: the one next step, the session-start hook, who takes each step, standing orders (<code>[autonomy]</code>), <code>steward fix</code>.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/skills/README.md" rel="noopener">skills/README.md</a>: the Claude Code skills, what to ask, and the recorded sessions the pilot retells.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/tree/main/docs/assets" rel="noopener">docs/assets</a>: the recorded sessions the terminals retell (the skills session, upgrade and rollback, projects, review, the briefing).</li>
+    <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/skill-audit.md" rel="noopener">docs/skill-audit.md</a>: Act VIII's chart room, what the audit reads, and the primary source for each AI tool's skill folders. <a href="https://github.com/pacphi/workstation-steward/blob/main/skills/project-files-cleanup/SKILL.md" rel="noopener">skills/project-files-cleanup/SKILL.md</a>: the hold's rules and buckets.</li>
     <li><a href="https://registry.npmjs.org/workstation-steward" rel="noopener">npm registry</a>: 0.11.0 is the release this page describes, published 2026-12-01 UTC.</li>
     <li>LiteLLM, 21 October 2026: <a href="https://smartscope.blog/en/blog/litellm-1-107-0-malware-incident-verification-commands-2026/" rel="noopener">SmartScope</a>, <a href="https://ai-tldr.dev/releases/litellm-1-107-0-pypi-compromise/" rel="noopener">ai-tldr</a>, <a href="https://techjacksolutions.com/scc-vendor-rollup/litellm-berriai-vulnerability-rollup-2026-10-22/" rel="noopener">TechJack</a>. Third-party write-ups; check the vendor's advisory before acting on timings.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/vulnerabilities.md" rel="noopener">docs/vulnerabilities.md</a>: Act IV's sources and coverage, where to keep a lookout, the limits, and the primary source for each claim. The coverage line and the vessels come from a recorded run on 2 November 2026.</li>
@@ -1858,7 +1972,133 @@ function makeTerm(body, buttons){
   render();
 })();
 
-/* ---------- Act VIII: steward.toml you can click ---------- */
+/* ---------- Act VIII: the chart room (a skill audit) ---------- */
+(function chartroom(){
+  const grid=$('#sa-grid'), drawer=$('#sa-drawer'), toolsEl=$('#sa-tools'); if(!grid||!drawer||!toolsEl) return;
+  const TOOLS=[['Claude','Claude'],['Codex','Codex'],['Gemini CLI','Gemini'],['GitHub Copilot','Copilot'],['Grok Build','Grok'],['Hermes Agent','Hermes']];
+  const CL=['Claude','GitHub Copilot','Grok Build'], SH=['Codex','Gemini CLI','Grok Build'];
+  const V={keep:'Keep',merge:'Merge',rebuild:'Rebuild',retire:'Retire',unrev:'Keep, not yet reviewed'};
+  const BASE=[
+    {id:'weekly-note',from:'By you',where:'~/.claude/skills',tools:CL,v:'keep',why:'Used every Friday. The one skill that writes the weekly note.',links:['changelog']},
+    {id:'pdf',from:'Anthropic',where:'a plugin from the official marketplace',tools:['Claude'],v:'keep',why:'Fills forms and reads PDFs. Nothing else here does.'},
+    {id:'release-notes',from:'By you',where:'~/.agents/skills, the shared folder',tools:SH,v:'merge',into:'changelog',why:'Does what changelog does, for three tools. Fold it in and keep one.'},
+    {id:'changelog',from:'By you',where:'~/.codex/skills',tools:['Codex','Grok Build'],v:'keep',why:'The fuller of the two. release-notes merges into it.'},
+    {id:'lint-fix',from:'A repo',where:'.github/skills in one checkout',tools:['GitHub Copilot'],v:'keep',why:'Carried by the repo, so everyone on it gets it.'},
+    {id:'deploy-check',from:'A repo',where:'.cursor/skills in one checkout',tools:['Grok Build'],v:'rebuild',why:'Still names a deploy target that was retired. Worth rewriting, not deleting.'},
+    {id:'axolotl',from:'Nous Research',where:'~/.hermes/skills/mlops',tools:['Hermes Agent'],v:'keep',why:'A built-in Hermes skill, in its category folder.'},
+    {id:'gem-review',from:'A Gemini extension',where:'~/.gemini/extensions',tools:['Gemini CLI'],v:'keep',why:'Comes with an extension you use; it goes when the extension does.'},
+    {id:'old-onboarding',from:'By you',where:'~/.claude/skills',tools:CL,v:'retire',why:'Written for a setup you no longer run. Nothing links to it.'},
+    {id:'skill-creator',from:'OpenAI',where:'~/.codex/skills/.system, built in',tools:['Codex','Grok Build'],v:'keep',why:'Ships with Codex. Listed so the chart is whole.'},
+    {id:'sql-helper',from:'A repo',where:'.agents/skills in one checkout',tools:['Codex','Gemini CLI','GitHub Copilot','Grok Build','Hermes Agent'],v:'keep',why:'One folder, five tools. The widest reach on the chart.'},
+    {id:'meeting-prep',from:'By you',where:'~/.claude/skills',tools:CL,v:'keep',why:'Reads the calendar before a call. Hands off to weekly-note.',links:['weekly-note']}
+  ];
+  const WEEKS=[
+    {label:'This week',note:'First audit: nothing is marked yet.'},
+    {label:'One week later',note:'+1 new · 1 changed · 1 gone. Every verdict carried forward.',add:{id:'call-brief',from:'A plugin',where:'a sales plugin you installed',tools:['Claude'],v:'unrev',why:'New this week. Keep, not yet reviewed, until you or Claude look.',links:['meeting-prep']},chg:'release-notes',gone:'old-onboarding'},
+    {label:'Two weeks later',note:'Nothing new, nothing changed. The chart still says what you decided.'}
+  ];
+  let S, week, tool, open;
+  function reset(){ S=BASE.map(s=>Object.assign({},s,{st:''})); week=0; tool=''; open='weekly-note'; render(); }
+  function render(){
+    toolsEl.innerHTML='<button type="button" data-t="" aria-pressed="'+(tool===''?'true':'false')+'">every tool</button>'+TOOLS.map(t=>'<button type="button" data-t="'+t[0]+'" aria-pressed="'+(tool===t[0]?'true':'false')+'">'+t[1]+'</button>').join('');
+    $$('button',toolsEl).forEach(b=>b.addEventListener('click',()=>{ tool=b.dataset.t; render(); }));
+    const live=S.filter(s=>s.st!=='gone');
+    const can=tool?live.filter(s=>s.tools.includes(tool)).length:live.length;
+    $('#sa-count').innerHTML=tool?'<b>'+tool+'</b> can load <b>'+can+'</b> of these '+live.length+' skills.':'<b>'+live.length+'</b> skills across six tools; '+live.filter(s=>s.tools.length>1).length+' are loaded by more than one.';
+    $('#sa-week').textContent=WEEKS[week].label;
+    $('#sa-next').disabled=week>=WEEKS.length-1;
+    grid.innerHTML='';
+    S.forEach(s=>{
+      const b=document.createElement('button'); b.type='button';
+      b.className='chart'+(s.st?' flagged':'')+(open===s.id?' on':'')+(tool&&!s.tools.includes(tool)?' dim':'')+(s.st==='gone'?' gone':'');
+      b.setAttribute('aria-pressed',open===s.id?'true':'false');
+      b.innerHTML=(s.st?'<span class="flag"><span class="sa-tag '+(s.st==='chg'?'chg':s.st)+'">'+(s.st==='chg'?'changed':s.st)+'</span></span>':'')+
+        '<span class="stamp '+s.v+'">'+(s.v==='unrev'?'Keep?':V[s.v])+'</span><b>'+s.id+'</b><small>'+s.from+'</small>'+
+        '<span class="dots">'+TOOLS.filter(t=>s.tools.includes(t[0])).map(t=>'<i class="'+(tool===t[0]?'hit':'')+'">'+t[1]+'</i>').join('')+'</span>';
+      b.addEventListener('click',()=>{ open=s.id; render(); });
+      grid.appendChild(b);
+    });
+    const s=S.find(x=>x.id===open)||S[0];
+    const into=S.filter(x=>(x.links||[]).includes(s.id)).map(x=>x.id);
+    drawer.innerHTML='<h3>'+s.id+'</h3><span class="stamp '+s.v+'" style="position:static;display:inline-block;transform:rotate(-2deg)">'+V[s.v]+(s.into?' into '+s.into:'')+'</span>'+
+      '<dl><dt>Came from</dt><dd>'+s.from+'</dd><dt>Folder</dt><dd><code>'+s.where+'</code></dd><dt>Loaded by</dt><dd>'+s.tools.join(', ')+'</dd>'+
+      '<dt>Points to</dt><dd>'+((s.links||[]).join(', ')||'nothing')+'</dd><dt>Pointed at by</dt><dd>'+(into.join(', ')||'nothing')+'</dd>'+
+      (s.st?'<dt>This week</dt><dd>'+(s.st==='new'?'New since the last audit':s.st==='chg'?'Its SKILL.md changed; the verdict stayed':'No longer on this machine')+'</dd>':'')+'</dl>'+
+      '<p class="why">'+s.why+'</p><p class="note" style="margin:10px 0 0">'+WEEKS[week].note+'</p>';
+  }
+  $('#sa-next').addEventListener('click',()=>{
+    if(week>=WEEKS.length-1) return; week++;
+    S=S.filter(s=>s.st!=='gone'); S.forEach(s=>{ s.st=''; });
+    const w=WEEKS[week];
+    if(w.add){ S.push(Object.assign({},w.add,{st:'new'})); open=w.add.id; }
+    if(w.chg){ const c=S.find(s=>s.id===w.chg); if(c) c.st='chg'; }
+    if(w.gone){ const g=S.find(s=>s.id===w.gone); if(g) g.st='gone'; }
+    render();
+  });
+  $('#sa-reset').addEventListener('click',reset);
+  reset();
+})();
+
+/* ---------- Act VIII: the hold (project files cleanup) ---------- */
+(function hold(){
+  const body=$('#hold-body'), pick=$('#hold-pick'), chips=$('#hold-chips'); if(!body||!pick||!chips) return;
+  const bScan=$('#hold-scan'), bApply=$('#hold-apply'), bClr=$('#hold-clear');
+  const T=makeTerm(body,[bScan,bClr]);
+  const B=[
+    {k:'A',name:'Delete, verified copy',n:38,mb:120,what:'drafts already filed in Proposals/'},
+    {k:'B',name:'Delete, scratch',n:211,mb:1200,what:'screenshots, old backups, staging'},
+    {k:'C',name:'Move, then delete',n:9,mb:2,what:'field notes, only here → Notes/'},
+    {k:'D',name:'Keep, live',n:41,mb:300,what:'live-feed/, read by the Monday report',never:true},
+    {k:'E',name:'Your call',n:6,mb:1,what:'backups from last week\'s migration',never:true},
+    {k:'F',name:'Chat uploads',n:107,mb:180,what:'61 older than 14 days (110 MB)',old:61,oldmb:110}
+  ];
+  let scanned=false, chosen=new Set();
+  const size=mb=>mb>=1000?(mb/1000).toFixed(1)+' GB':mb+' MB';
+  function chipsRender(){
+    chips.innerHTML=B.map(b=>'<button type="button" data-k="'+b.k+'" aria-pressed="'+(chosen.has(b.k)?'true':'false')+'"'+(b.never?' disabled title="Never applied: '+b.name.toLowerCase()+'"':'')+'>'+b.k+'</button>').join('');
+    $$('button',chips).forEach(x=>x.addEventListener('click',()=>{ const k=x.dataset.k; if(chosen.has(k)) chosen.delete(k); else chosen.add(k); chipsRender(); }));
+    bApply.disabled=!scanned||!chosen.size||T.isBusy();
+  }
+  T.run.after=()=>{ bApply.disabled=!scanned||!chosen.size; };
+  bScan.addEventListener('click',()=>T.run(async({out,line})=>{
+    pick.hidden=true; scanned=false; chosen=new Set(); bApply.disabled=true;
+    line('clean up this project\'s files','you'); await sleep(420);
+    await out('Surface: the project\'s shared folder. Other projects are out of reach from here.','dim',260);
+    await out('Profile: cleanup-profile.md · permanent homes: Proposals/, Notes/, the repo','dim');
+    await out('Inventory, by listing only: 412 files · 1.8 GB · newest today',null,320);
+    await out('Live: live-feed/ is named by the Monday report task → kept','hold',300);
+    await out('Copies: 37 verified by name and size; 1 renamed copy found by size and date','ok',300);
+    await out('',null,120);
+    for(const b of B){ await out(b.k+'  '+b.name.padEnd(22)+String(b.n).padStart(4)+' files '+size(b.mb).padStart(7)+'   '+b.what,'bk',170); }
+    await out('',null,120);
+    await out('Report: cleanup-review/cleanup-list-2026-12-01.md. Nothing else changed.','ok',240);
+    await out('Reply with the bucket letters to apply, for example: apply A, B and C.','ask',200);
+    scanned=true; pick.hidden=false; chipsRender();
+  }));
+  bApply.addEventListener('click',()=>{ if(!scanned||!chosen.size) return; const ks=['C','A','B','F'].filter(k=>chosen.has(k)); bApply.disabled=true; T.run(async({out,line})=>{
+    line('apply '+[...ks].sort().join(', ').replace(/, ([A-Z])$/,' and $1'),'you'); await sleep(360);
+    let n=412, mb=1803;
+    for(const k of ks){
+      const b=B.find(x=>x.k===k);
+      if(k==='C'){
+        await out('C  copy 9 files to Notes/ (nothing there overwritten)',null,260);
+        await out('   verify: 9 files, 2 MB here = 9 files, 2 MB there ✓','ok',360);
+        await out('   delete the 9 originals','dim',220); n-=9; mb-=2;
+      } else if(k==='F'){
+        await out('F  delete 61 uploads older than 14 days; 46 newer ones stay',null,260); n-=b.old; mb-=b.oldmb;
+      } else {
+        await out(k+'  delete '+b.n+' files ('+size(b.mb)+')'+(k==='A'?', each with its copy named in the report':''),null,260); n-=b.n; mb-=b.mb;
+      }
+    }
+    await out('D and E untouched. E comes back to you on 8 December: delete, move or keep?','hold',300);
+    await out('Before 412 files · 1.8 GB   After '+n+' files · '+size(mb),'ok',300);
+    await out('The report now shows what was applied.','dim',200);
+    scanned=false; chosen=new Set(); pick.hidden=true;
+  }); });
+  bClr.addEventListener('click',()=>{ if(T.isBusy()) return; scanned=false; chosen=new Set(); pick.hidden=true; bApply.disabled=true; T.clear('Press Scan. Nothing changes until you approve buckets.'); });
+})();
+
+/* ---------- Act IX: steward.toml you can click ---------- */
 (function ledger(){
   const box=$('#toml'), cfg=$('#cfg'); if(!box||!cfg) return;
   const K=[
