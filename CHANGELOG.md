@@ -3,6 +3,13 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.12.2](https://github.com/pacphi/workstation-steward/compare/v0.12.1...v0.12.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **projects:** discovery skips SwiftPM's .build folder ([#154](https://github.com/pacphi/workstation-steward/issues/154)) ([c9a67fb](https://github.com/pacphi/workstation-steward/commit/c9a67fb4df3b50c64eab88b61e8a89240be8d033))
+
 ## [0.12.1](https://github.com/pacphi/workstation-steward/compare/v0.12.0...v0.12.1) (2026-12-01)
 
 
