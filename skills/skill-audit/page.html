@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skill library audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,650&display=swap" rel="stylesheet">
+<style>
+:root{
+ --paper:#F5F6F3; --panel:#FFFFFF; --ink:#1B2733; --ink2:#4A5866; --ink3:#7A8794; --rule:#D9DDD8; --soft:#ECEEEA;
+ --keep:#5B7083; --merge:#C08416; --rebuild:#6D4FB0; --retire:#B23C2A;
+ --core:#1E7B57; --occ:#5FA37E; --rare:#A8CDB5; --nodata:#C9CDD1;
+ --e-dep:#1B2733; --e-hand:#3C78A8; --e-pipe:#1E7B57; --e-redir:#8A6A2E; --e-share:#9A4F8C; --e-dang:#B23C2A; --e-ment:#8794A1; --new:#1F6FB2;
+ --focus:#2F6FDE; --hl:#FFF2C6;
+ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+ --paper:#12171C; --panel:#1A2128; --ink:#E6EAEE; --ink2:#AEB8C2; --ink3:#7D8995; --rule:#2C353E; --soft:#212A32;
+ --keep:#8BA0B3; --merge:#E0A53A; --rebuild:#A58BEA; --retire:#E2715D;
+ --core:#3FB585; --occ:#2F8A63; --rare:#2A5A45; --nodata:#3A434C;
+ --e-dep:#E6EAEE; --e-hand:#6FA7D6; --e-pipe:#3FB585; --e-redir:#D1AE67; --e-share:#CF86C1; --e-dang:#E2715D; --e-ment:#8D99A6; --new:#6FB0F0;
+ --focus:#7FA9F5; --hl:#4A4122;}}
+:root[data-theme="dark"]{
+ --paper:#12171C; --panel:#1A2128; --ink:#E6EAEE; --ink2:#AEB8C2; --ink3:#7D8995; --rule:#2C353E; --soft:#212A32;
+ --keep:#8BA0B3; --merge:#E0A53A; --rebuild:#A58BEA; --retire:#E2715D;
+ --core:#3FB585; --occ:#2F8A63; --rare:#2A5A45; --nodata:#3A434C;
+ --e-dep:#E6EAEE; --e-hand:#6FA7D6; --e-pipe:#3FB585; --e-redir:#D1AE67; --e-share:#CF86C1; --e-dang:#E2715D; --e-ment:#8D99A6; --new:#6FB0F0;
+ --focus:#7FA9F5; --hl:#4A4122;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-weight:650;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;padding:20px 20px 60px}
+header.top{display:grid;grid-template-columns:1fr auto;gap:12px 24px;align-items:end;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+header.top h1{font-size:clamp(26px,3.2vw,38px);line-height:1.1;letter-spacing:-.01em}
+header.top p{margin:6px 0 0;color:var(--ink2);max-width:70ch}
+.tally{display:flex;gap:18px;flex-wrap:wrap}
+.tally div{min-width:64px}
+.tally b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:26px;line-height:1}
+.tally span{font-size:12px;color:var(--ink3)}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;margin-top:18px}
+aside.rail{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}
+.fgroup label{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
+.fgroup select,.fgroup input{width:100%;padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+.clear{border:1px solid var(--rule);background:transparent;border-radius:6px;padding:6px 10px;cursor:pointer}
+.legend{border-top:1px solid var(--rule);padding-top:12px;font-size:13px;color:var(--ink2)}
+.legend h3{font-size:15px;color:var(--ink);margin-bottom:6px}
+.lg{display:flex;align-items:center;gap:8px;margin:3px 0}
+.sw{width:14px;height:14px;border-radius:3px;flex:none}
+.ln{width:30px;height:0;border-top:2px solid;flex:none}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);overflow-x:auto}
+nav.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 14px;cursor:pointer;color:var(--ink2);white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.panel{padding-top:16px}
+.shown{font-size:13px;color:var(--ink3);margin-bottom:10px}
+/* board */
+.board{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.col{flex:0 0 232px;background:var(--soft);border-radius:8px;padding:10px}
+.col h2{font-size:17px;margin-bottom:2px}
+.col .sub{font-size:12px;color:var(--ink3);margin-bottom:8px}
+.uc{font-size:12px;color:var(--ink2);margin:10px 0 4px}
+.chip{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--rule);border-left:5px solid var(--keep);border-radius:5px;padding:6px 8px;margin:0 0 5px;cursor:pointer;transition:opacity .15s}
+.chip .nm{font-weight:700;font-size:13.5px;word-break:break-word}
+.chip .meta{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--ink3);margin-top:2px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip.v-Merge{border-left-color:var(--merge)} .chip.v-Rebuild{border-left-color:var(--rebuild)} .chip.v-Retire{border-left-color:var(--retire)}
+.chip.off{opacity:.55;border-style:dashed}
+.chip.dim{opacity:.18}
+.chip.sel{outline:3px solid var(--focus);outline-offset:1px}
+.chip.rel{box-shadow:0 0 0 3px var(--relc,var(--e-hand))}
+.chip.match{background:var(--hl)}
+.bg{font-size:11px;color:var(--retire)}
+/* drawer */
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,100%);background:var(--panel);border-left:1px solid var(--rule);transform:translateX(105%);transition:transform .2s;z-index:20;overflow:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(30px + env(safe-area-inset-bottom,0px))}
+.drawer.open{transform:none}
+@media (prefers-reduced-motion:reduce){.drawer,.chip{transition:none}}
+.drawer h2{font-size:22px;word-break:break-word;padding-right:40px}
+.x{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));border:1px solid var(--rule);background:var(--panel);border-radius:6px;width:34px;height:34px;cursor:pointer}
+dl.kv{display:grid;grid-template-columns:118px 1fr;gap:6px 12px;font-size:14px;margin:14px 0}
+dl.kv dt{color:var(--ink3)} dl.kv dd{margin:0}
+.path{font-size:12px;color:var(--ink2);word-break:break-all}
+.tag{display:inline-block;border:1px solid var(--rule);border-radius:4px;padding:0 6px;margin:0 4px 4px 0;font-size:12.5px}
+.vbadge{display:inline-block;color:#fff;border-radius:4px;padding:1px 8px;font-weight:700;font-size:13px}
+.elist{list-style:none;padding:0;margin:6px 0 0;font-size:13.5px}
+.elist li{border-top:1px solid var(--rule);padding:7px 0}
+.elist button{background:none;border:none;padding:0;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.ev{color:var(--ink3);font-size:12.5px;margin-top:2px}
+.ego{width:100%;height:auto;border:1px solid var(--rule);border-radius:8px;background:var(--soft);margin-top:8px}
+/* heatmap */
+.hm-wrap{overflow:auto;max-height:70vh;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+table.hm{border-collapse:separate;border-spacing:0;font-size:12.5px}
+table.hm th,table.hm td{padding:0}
+table.hm thead th{position:sticky;top:0;background:var(--panel);z-index:2;font-weight:400;color:var(--ink3);padding:6px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:66px;font-size:11.5px}
+table.hm th.rowh{position:sticky;left:0;background:var(--panel);z-index:1;text-align:left;font-weight:400;padding:2px 10px;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+table.hm thead th.corner{z-index:3;left:0;writing-mode:horizontal-tb;transform:none;text-align:left;vertical-align:bottom;padding:6px 10px}
+.cell{width:26px;height:20px;border:1px solid var(--panel)}
+.c-nd{background:repeating-linear-gradient(135deg,var(--nodata) 0 3px,transparent 3px 6px)}
+.c-1{background:var(--rare)} .c-2{background:var(--occ)} .c-3{background:var(--core)}
+td.sum{padding:0 10px;color:var(--ink2);white-space:nowrap}
+.note{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:14px;color:var(--ink2);margin-bottom:12px;max-width:95ch}
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+table.ov{border-collapse:collapse;width:100%;font-size:14px;min-width:900px}
+table.ov th,table.ov td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--rule)}
+table.ov th{font-weight:700;background:var(--soft)}
+.sk{display:block;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;text-align:left;font-size:13.5px}
+/* recs */
+.recs{display:grid;gap:14px;max-width:1000px}
+ol.top5{margin:0;padding-left:22px}
+ol.top5 li{margin:0 0 10px;padding-left:4px}
+.rgroup h3{font-size:19px;margin:18px 0 8px}
+.rcard{background:var(--panel);border:1px solid var(--rule);border-left:5px solid var(--keep);border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.rcard.v-Merge{border-left-color:var(--merge)} .rcard.v-Rebuild{border-left-color:var(--rebuild)} .rcard.v-Retire{border-left-color:var(--retire)}
+.refresh{display:flex;flex-direction:column;gap:6px;align-items:flex-end;grid-column:1/-1;justify-self:end;max-width:460px;text-align:right}
+.refresh .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:700}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:400}
+.rstat{font-size:13px;color:var(--ink2);min-height:1.2em}
+.stb{display:inline-block;border-radius:3px;padding:0 5px;font-size:10.5px;font-weight:700;color:#fff;background:var(--new)}
+.stb.ch{background:transparent;color:var(--ink2);border:1px solid var(--rule);font-weight:400}
+.chg h3{font-size:19px;margin:18px 0 8px}
+.chg ul{margin:0;padding-left:20px} .chg li{margin:3px 0}
+.hist{border-collapse:collapse;font-size:14px} .hist td,.hist th{padding:5px 12px;border-bottom:1px solid var(--rule);text-align:left}
+.empty{padding:30px;text-align:center;color:var(--ink2)}
+@media (max-width:860px){.refresh{align-items:flex-start;text-align:left;justify-self:start}.refresh .row{justify-content:flex-start}.layout{grid-template-columns:1fr} aside.rail{position:static;max-height:none} header.top{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div>
+  <h1>Skill library audit</h1>
+  <p id="lede">Every SKILL.md the AI tools on this machine can load, with the plugin each one comes in, where it came from, and which tools read it. Links come only from skill text. Where usage is unknown the map says “No data”.</p>
+ </div>
+ <div class="tally" id="tally"></div>
+ <div class="refresh" aria-live="polite">
+  <div class="row"><button class="btn" id="rBtn" type="button">Refresh now</button><button class="btn ghost" id="rCopy" type="button">Copy refresh request</button></div>
+  <div class="rstat" id="rStat">Last refreshed —</div>
+ </div>
+</header>
+<div class="layout">
+<aside class="rail" aria-label="Filters">
+ <div class="fgroup"><label for="q">Search a skill</label><input id="q" type="search" placeholder="e.g. lead-triage" autocomplete="off"></div>
+ <div class="fgroup"><label for="fDept">Department</label><select id="fDept"></select></div>
+ <div class="fgroup"><label for="fUc">Use case</label><select id="fUc"></select></div>
+ <div class="fgroup"><label for="fTier">Usage tier</label><select id="fTier"></select></div>
+ <div class="fgroup"><label for="fVer">Verdict</label><select id="fVer"></select></div>
+ <div class="fgroup"><label for="fSrc">Source</label><select id="fSrc"></select></div>
+ <div class="fgroup"><label for="fTool">Tool</label><select id="fTool"></select></div>
+ <div class="fgroup"><label for="fPlug">Plugin</label><select id="fPlug"></select></div>
+ <div class="fgroup"><label for="fEn">Enabled</label><select id="fEn"><option value="">All</option><option value="y">Enabled in account</option><option value="n">On disk, not enabled</option></select></div>
+ <button class="clear" id="clear" type="button">Clear filters</button>
+ <div class="legend">
+  <h3>Verdict (card edge)</h3>
+  <div class="lg"><span class="sw" style="background:var(--keep)"></span>Keep</div>
+  <div class="lg"><span class="sw" style="background:var(--merge)"></span>Merge</div>
+  <div class="lg"><span class="sw" style="background:var(--rebuild)"></span>Rebuild</div>
+  <div class="lg"><span class="sw" style="background:var(--retire)"></span>Retire</div>
+  <h3 style="margin-top:12px">Usage tier (dot, heatmap)</h3>
+  <div class="lg"><span class="sw" style="background:var(--core)"></span>Core — weekly or more</div>
+  <div class="lg"><span class="sw" style="background:var(--occ)"></span>Occasional — about monthly</div>
+  <div class="lg"><span class="sw" style="background:var(--rare)"></span>Rare — 1–3 in window</div>
+  <div class="lg"><span class="sw c-nd" style="border:1px solid var(--rule)"></span>No data — history unreadable</div>
+  <h3 style="margin-top:12px">Link types</h3>
+  <div class="lg"><span class="ln" style="border-color:var(--e-dep)"></span>depends on</div>
+  <div class="lg"><span class="ln" style="border-color:var(--e-hand);border-top-style:dashed"></span>hands off to</div>
+  <div class="lg"><span class="ln" style="border-color:var(--e-pipe);border-top-width:4px"></span>pipeline stage</div>
+  <div class="lg"><span class="ln" style="border-color:var(--e-redir);border-top-style:dotted;border-top-width:3px"></span>redirects to</div>
+  <div class="lg"><span class="ln" style="border-color:var(--e-share);border-top-style:double;border-top-width:4px"></span>shares assets</div>
+  <div class="lg"><span class="ln" style="border-color:var(--e-ment);border-top-style:dotted"></span>mentions (found on refresh, not yet typed)</div>
+  <div class="lg"><span class="ln" style="border-color:var(--e-dang);border-top-style:dashed"></span>link to missing skill</div>
+  <h3 style="margin-top:12px">Other marks</h3>
+  <div class="lg"><span class="sw" style="border:1px dashed var(--ink3)"></span>Dashed card: not enabled</div>
+  <div class="lg"><span class="bg">◆</span>Brand gap</div>
+  <div class="lg"><span class="stb">New</span>&nbsp;Added since last refresh</div>
+  <div class="lg"><span class="stb ch">Changed</span>&nbsp;File text changed</div>
+ </div>
+</aside>
+<main>
+ <nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="board">Department board</button>
+  <button role="tab" aria-selected="false" data-tab="plug">By plugin</button>
+  <button role="tab" aria-selected="false" data-tab="tool">By tool</button>
+  <button role="tab" aria-selected="false" data-tab="chg">What changed</button>
+  <button role="tab" aria-selected="false" data-tab="heat">Usage heatmap</button>
+  <button role="tab" aria-selected="false" data-tab="over">Overlaps</button>
+  <button role="tab" aria-selected="false" data-tab="recs">Recommendations</button>
+ </nav>
+ <section class="panel" id="p-board"></section>
+ <section class="panel" id="p-plug" hidden></section>
+ <section class="panel" id="p-tool" hidden></section>
+ <section class="panel" id="p-chg" hidden></section>
+ <section class="panel" id="p-heat" hidden></section>
+ <section class="panel" id="p-over" hidden></section>
+ <section class="panel" id="p-recs" hidden></section>
+</main>
+</div>
+</div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="false" aria-labelledby="dTitle"><button class="x" id="dClose" aria-label="Close details">✕</button><div id="dBody"></div></div>
+<script type="application/json" id="data">{"meta":{},"skills":[],"edges":[],"overlaps":[]}</script>
+<script>
+(function(){
+const RAW=JSON.parse(document.getElementById('data').textContent);
+const S=RAW.skills, E=RAW.edges, O=RAW.overlaps, M=RAW.meta||{};
+const byId=Object.fromEntries(S.map(s=>[s.id,s]));
+const WEEKS=[...new Set(S.flatMap(s=>Object.keys((s.usage||{}).weeks||{})))].sort();
+const REC=RAW.recs||{};
+const toolsOf=s=>s.tools&&s.tools.length?s.tools:['Claude'];
+const ECOL={'depends on':'var(--e-dep)','hands off to':'var(--e-hand)','pipeline stage':'var(--e-pipe)','redirects to':'var(--e-redir)','shares assets':'var(--e-share)','mentions':'var(--e-ment)'};
+const src=s=>(s.origin||'Anthropic')+(s.area==='public'?' built-in':s.area==='examples'?' example':s.uploaded?' (your upload)':'')+(s.host&&s.host!=='Claude'?' · '+s.host:'');
+const srcKind=s=>s.origin||'Anthropic';
+const NOPLUG='No plugin (standalone)';const plugOf=s=>s.plugin||NOPLUG;
+S.forEach(s=>{s.src=src(s);s.kind=srcKind(s);s.label=s.ns?s.ns+':'+s.name:s.name;});
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uniq=a=>[...new Set(a)].sort();
+function fillSel(id,vals,all){const el=document.getElementById(id);el.innerHTML='<option value="">'+all+'</option>'+vals.map(v=>'<option>'+esc(v)+'</option>').join('');}
+fillSel('fDept',uniq(S.map(s=>s.dept)),'All departments');
+fillSel('fUc',uniq(S.map(s=>s.usecase)),'All use cases');
+fillSel('fTier',['Core','Occasional','Rare','Dormant','No data'],'All tiers');
+fillSel('fVer',['Keep','Merge','Split','Rebuild','Retire'],'All verdicts');
+fillSel('fSrc',uniq(S.map(s=>s.origin||'Anthropic')),'All sources');
+fillSel('fTool',uniq(S.flatMap(toolsOf)),'All tools');
+fillSel('fPlug',uniq(S.filter(s=>s.plugin).map(s=>s.plugin)).concat([NOPLUG]),'All plugins');
+const st={q:'',sel:null,tab:'board'};
+const f=()=>({d:fDept.value,u:fUc.value,t:fTier.value,v:fVer.value,s:fSrc.value,e:fEn.value,p:fPlug.value,o:fTool.value});
+function pass(s){const x=f();return(!x.d||s.dept===x.d)&&(!x.u||s.usecase===x.u)&&(!x.t||s.usage.tier===x.t)&&(!x.v||s.verdict===x.v)&&(!x.s||s.kind===x.s)&&(!x.e||(x.e==='y')===s.enabled)&&(!x.p||plugOf(s)===x.p)&&(!x.o||toolsOf(s).includes(x.o));}
+function matches(s){const q=st.q.trim().toLowerCase();if(!q)return false;return s.label.toLowerCase().includes(q)||s.purpose.toLowerCase().includes(q);}
+function neighbors(id){const m=new Map();E.forEach(e=>{if(e.source===id&&byId[e.target])m.set(e.target,e.type);if(e.target===id)m.set(e.source,e.type);});return m;}
+// tally
+(function(){const en=S.filter(s=>s.enabled).length,t={};S.forEach(s=>t[s.verdict]=(t[s.verdict]||0)+1);
+tally.innerHTML=[[S.length,'skill files'],[en,'enabled'],[E.length,'evidenced links'],[O.length,'overlap groups'],[(t.Merge||0)+(t.Rebuild||0)+(t.Retire||0),'changes proposed'],[((M.changes||{}).added||[]).length,'new since last']].map(a=>'<div><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');})();
+const TIERC={'Core':'var(--core)','Occasional':'var(--occ)','Rare':'var(--rare)','Dormant':'var(--ink3)','No data':'var(--nodata)'};
+function renderBoard(){
+ const vis=S.filter(pass);const hitIds=new Set(vis.filter(matches).map(s=>s.id));
+ const focus=st.sel||(hitIds.size===1?[...hitIds][0]:null);const nb=focus?neighbors(focus):new Map();
+ const depts=uniq(vis.map(s=>s.dept));
+ let h='<div class="shown">Showing '+vis.length+' of '+S.length+' skills'+(focus?' · focused on <b>'+esc(byId[focus].label)+'</b> and its '+nb.size+' linked skills':'')+'</div>';
+ if(!vis.length){p_board.innerHTML=h+'<div class="empty">No skill matches these filters. Clear a filter to widen the view.</div>';return;}
+ h+='<div class="board">';
+ depts.forEach(d=>{const ds=vis.filter(s=>s.dept===d);h+='<div class="col"><h2>'+esc(d)+'</h2><div class="sub">'+ds.length+' skills</div>';
+  uniq(ds.map(s=>s.usecase)).forEach(u=>{h+='<div class="uc">'+esc(u)+'</div>';
+   ds.filter(s=>s.usecase===u).sort((a,b)=>a.label.localeCompare(b.label)).forEach(s=>{
+    let cls='chip v-'+s.verdict+(s.enabled?'':' off');let sty='';
+    if(focus){if(s.id===focus)cls+=' sel';else if(nb.has(s.id)){cls+=' rel';sty=' style="--relc:'+ECOL[nb.get(s.id)]+'"';}else cls+=' dim';}
+    if(hitIds.has(s.id))cls+=' match';
+    h+='<button type="button" class="'+cls+'"'+sty+' data-id="'+esc(s.id)+'"><div class="nm">'+esc(s.label)+'</div><div class="meta"><span class="dot" style="background:'+TIERC[s.usage.tier]+'"></span>'+esc(s.usage.tier)+' · '+esc(s.plugin?s.plugin:s.kind)+(s.verdict!=='Keep'?' · <b>'+s.verdict+'</b>':'')+(s.brandGap?' <span class="bg" title="Brand gap">◆</span>':'')+(s.status==='new'?' <span class="stb">New</span>':s.status==='changed'?' <span class="stb ch">Changed</span>':'')+'</div></button>';});});
+  h+='</div>';});
+ p_board.innerHTML=h+'</div>';
+}
+function renderHeat(){
+ const vis=S.filter(pass).sort((a,b)=>(b.usage.count||0)-(a.usage.count||0)||a.label.localeCompare(b.label));
+ let h='<div class="note">'+(M.usageNote?esc(M.usageNote):'<b>A refresh does not measure usage</b>: it reads skill files, not chat history. Any usage here was added by hand'+(M.usageWindow?' (window: '+esc(M.usageWindow)+')':'')+'; everything else shows “No data”, never zero.')+'</div>';
+ if(!WEEKS.length){p_heat.innerHTML=h+'<div class="empty">No usage recorded for any skill yet.</div>';return;}
+ if(!vis.length){p_heat.innerHTML=h+'<div class="empty">No skill matches these filters.</div>';return;}
+ h+='<div class="hm-wrap"><table class="hm"><thead><tr><th class="corner">Skill ('+vis.length+')</th>'+WEEKS.map(w=>'<th>'+w.slice(5)+'</th>').join('')+'<th>Uses · last · mode</th></tr></thead><tbody>';
+ vis.forEach(s=>{h+='<tr><th class="rowh" data-id="'+esc(s.id)+'" title="'+esc(s.label)+'">'+esc(s.label)+'</th>';
+  WEEKS.forEach(w=>{const n=s.usage.weeks[w];h+='<td><div class="cell '+(n?('c-'+Math.min(n,3)):'c-nd')+'" title="'+esc(s.label)+' · week of '+w+': '+(n?('≥'+n+' observed'):'no data')+'"></div></td>';});
+  h+='<td class="sum">'+esc(s.usage.countLabel)+(s.usage.last?' · '+s.usage.last:'')+(s.usage.count?' · '+s.usage.mode:'')+'</td></tr>';});
+ p_heat.innerHTML=h+'</tbody></table></div>';
+}
+function skBtn(id){const s=byId[id];return '<button type="button" class="sk" data-id="'+esc(id)+'">'+esc(s?s.label:id)+'</button>';}
+function renderChg(){
+ const C=M.changes||{},lab=id=>byId[id]?skBtn(id):esc(id);
+ const li=a=>a&&a.length?'<ul>'+a.map(x=>'<li>'+lab(x)+(byId[x]?' <span class="ev">'+esc(byId[x].purpose)+'</span>':'')+'</li>').join('')+'</ul>':'<p class="ev">None.</p>';
+ let h='<div class="chg"><div class="note">Compared with the previous refresh ('+esc(M.previousAudit||'—')+'). Read from: '+esc((M.sources||[]).join(', ')||'unknown')+'. Verdicts, overlaps and link types are carried forward; anything new gets a placeholder “Keep” until someone reviews it.</div>';
+ if(M.notes&&M.notes.length)h+='<h3>Notes from this review</h3><ul>'+M.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
+ h+='<h3>Added ('+(C.added||[]).length+')</h3>'+li(C.added);
+ if((C.removedPlugins||[]).length)h+='<h3>Plugins removed</h3><p>'+C.removedPlugins.map(esc).join(', ')+'</p>';
+ h+='<h3>Removed ('+(C.removed||[]).length+')</h3>'+((C.removed||[]).length?'<ul>'+C.removed.map(r=>'<li><b>'+esc(r.label)+'</b> <span class="ev">'+esc(r.purpose)+(r.verdict&&r.verdict!=='Keep'?' · was '+esc(r.verdict):'')+'</span></li>').join('')+'</ul>':'<p class="ev">None.</p>');
+ h+='<h3>Switched on in your account ('+(C.enabledOn||[]).length+')</h3>'+li(C.enabledOn);
+ h+='<h3>Switched off ('+(C.enabledOff||[]).length+')</h3>'+li(C.enabledOff);
+ h+='<h3>File text changed ('+(C.changed||[]).length+')</h3>'+((C.changed||[]).length?'<p class="ev">'+C.changed.map(lab).join(' · ')+'</p>':'<p class="ev">None.</p>');
+ h+='<h3>New links found ('+(C.newLinks||0)+')</h3><p class="ev">Shown as “mentions” in each skill’s detail panel.</p>';
+ h+='<h3>Couldn’t check</h3>'+((M.gaps||[]).length?'<ul>'+M.gaps.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>':'<p class="ev">Every skill folder this refresh looked for was readable. Usage was not re-measured.</p>');
+ h+='<h3>Refresh history</h3><div class="tw" style="max-width:640px"><table class="hist"><thead><tr><th>Date</th><th>Skills</th><th>Added</th><th>Removed</th><th>Changed</th></tr></thead><tbody>'+(M.history||[]).slice().reverse().map(r=>'<tr><td>'+esc(r.date)+'</td><td>'+r.skills+'</td><td>'+(r.added??'—')+'</td><td>'+(r.removed??'—')+'</td><td>'+(r.changed??'—')+'</td></tr>').join('')+'</tbody></table></div></div>';
+ p_chg.innerHTML=h;
+}
+function renderOver(){
+ const rows=O.filter(o=>o.skills.some(id=>byId[id]&&pass(byId[id]))&&(!st.q||o.skills.some(id=>matches(byId[id]))));
+ let h='<div class="shown">'+rows.length+' of '+O.length+' overlap groups</div><div class="tw"><table class="ov"><thead><tr><th>Skills</th><th>Kind</th><th>What overlaps</th><th>What differs</th><th>Which you use</th><th>Action</th></tr></thead><tbody>';
+ rows.forEach(o=>{h+='<tr><td>'+o.skills.map(skBtn).join('')+(o.gone?'<div class="ev">Gone: '+o.gone.map(esc).join(', ')+'</div>':'')+'</td><td>'+esc(o.kind)+'</td><td>'+esc(o.overlap)+'</td><td>'+esc(o.differs)+'</td><td>'+esc(o.use)+'</td><td>'+esc(o.action)+'</td></tr>';});
+ p_over.innerHTML=h+'</tbody></table></div>';
+}
+function renderRecs(){
+ const rich=t=>esc(t).replace(/\[\[([^\]]+)\]\]/g,(m,id)=>skBtn(id)).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+ let h='<div class="recs"><div class="note"><b>Evidence base.</b> '+(REC.evidence?rich(REC.evidence):'Verdicts rest on the skill files themselves: duplicated names, identical trigger phrases, and what each file says about its neighbours. Plugin skills can’t be edited in place; “Rebuild” means customise the plugin or fork it into your own skill.')+'</div>';
+ if((REC.top||[]).length)h+='<div><h3 style="font-size:21px;margin-bottom:8px">Top '+REC.top.length+', in order</h3><ol class="top5">'+REC.top.map(t=>'<li>'+rich(t)+'</li>').join('')+'</ol></div>';
+ else h+='<div class="note">No recommendations yet. Ask Claude to review the audit (the skill-audit skill) and it writes them here, with the reason for each verdict.</div>';
+ const order=['Retire','Merge','Rebuild'];
+ order.forEach(v=>{const L=S.filter(s=>s.verdict===v&&pass(s));if(!L.length)return;h+='<div class="rgroup"><h3>'+v+' ('+L.length+')</h3>';
+  L.forEach(s=>{h+='<div class="rcard v-'+v+'">'+skBtn(s.id)+'<div>'+(s.mergeInto?'Merge into '+skBtn(s.mergeInto):'')+esc(s.reason)+'</div></div>';});h+='</div>';});
+ const dang=E.filter(e=>e.dangling);
+ h+='<div class="rgroup"><h3>Links to skills that don’t exist ('+dang.length+')</h3>'+dang.map(e=>'<div class="rcard v-Retire">'+skBtn(e.source)+' → <b>'+esc(e.target)+'</b><div class="ev">'+esc(e.evidence)+'</div></div>').join('')+'</div>';
+ const bg=S.filter(s=>s.brandGap&&pass(s));
+ if(bg.length)h+='<div class="rgroup"><h3>Brand gaps ('+bg.length+')</h3>'+(REC.brand?'<div class="note">'+rich(REC.brand)+'</div>':'')+bg.map(s=>'<div class="rcard">'+skBtn(s.id)+'<div>'+esc(s.brandGap)+'</div></div>').join('')+'</div>';
+ const kc=S.filter(s=>s.verdict==='Keep'&&pass(s)).length;
+ h+='<div class="rgroup"><h3>Keep ('+kc+')</h3><div class="note">Each Keep card on the board carries its one-line reason in the detail panel.'+(REC.keep?' '+rich(REC.keep):'')+'</div></div></div>';
+ p_recs.innerHTML=h;
+}
+function ego(id){
+ const nb=[...neighbors(id).entries()].slice(0,48);const W=460,H=Math.max(300,Math.min(460,180+nb.length*6)),cx=W/2,cy=H/2,R=Math.min(W,H)/2-60;
+ let svg='<svg class="ego" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Linked skills of '+esc(byId[id].label)+'"><defs>'+Object.entries(ECOL).map(([k,c],i)=>'<marker id="m'+i+'" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="'+c+'"/></marker>').join('')+'</defs>';
+ const keys=Object.keys(ECOL);
+ nb.forEach(([n,t],i)=>{const a=(i/nb.length)*Math.PI*2-Math.PI/2,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);
+  const out=E.some(e=>e.source===id&&e.target===n);const c=ECOL[t],dash=t==='hands off to'?'6 4':t==='redirects to'?'2 3':t==='shares assets'?'8 2 2 2':'';const w=t==='pipeline stage'?3:1.4;
+  const x1=out?cx:x,y1=out?cy:y,x2=out?x:cx,y2=out?y:cy;const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1;
+  svg+='<line x1="'+x1+'" y1="'+y1+'" x2="'+(x2-dx/L*12)+'" y2="'+(y2-dy/L*12)+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" marker-end="url(#m'+keys.indexOf(t)+')"/>';
+  const lab=byId[n].name;svg+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="var(--panel)" stroke="var(--ink2)"/><text x="'+(x+(Math.cos(a)>=0?8:-8))+'" y="'+(y+4)+'" font-size="10.5" fill="var(--ink2)" text-anchor="'+(Math.cos(a)>=0?'start':'end')+'">'+esc(lab.length>22?lab.slice(0,21)+'…':lab)+'</text>';});
+ E.filter(e=>e.dangling&&e.source===id).forEach((e,i)=>{svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+R*0.7)+'" y2="'+(cy+30+i*20)+'" stroke="var(--e-dang)" stroke-dasharray="6 4"/><text x="'+(cx+R*0.7+6)+'" y="'+(cy+34+i*20)+'" font-size="10.5" fill="var(--e-dang)">'+esc(e.target)+' (missing)</text>';});
+ svg+='<circle cx="'+cx+'" cy="'+cy+'" r="9" fill="var(--ink)"/><text x="'+cx+'" y="'+(cy-14)+'" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle">'+esc(byId[id].name)+'</text></svg>';
+ return nb.length||E.some(e=>e.dangling&&e.source===id)?svg:'<p class="ev">No links to or from this skill appear in any skill file.</p>';
+}
+const VC={Keep:'var(--keep)',Merge:'var(--merge)',Rebuild:'var(--rebuild)',Retire:'var(--retire)'};
+function openDrawer(id){
+ st.sel=id;const s=byId[id];const list=a=>a&&a.length?a.map(x=>'<span class="tag">'+esc(x)+'</span>').join(''):'<span class="ev">None found in file</span>';
+ const outs=E.filter(e=>e.source===id),ins=E.filter(e=>e.target===id);
+ const eli=(arr,dir)=>arr.length?'<ul class="elist">'+arr.map(e=>{const o=dir==='out'?e.target:e.source;return '<li><span style="color:'+(e.dangling?'var(--e-dang)':ECOL[e.type])+'">'+(dir==='out'?e.type:e.type+' (from)')+'</span> '+(byId[o]?skBtn(o):'<b>'+esc(o)+'</b> <span class="bg">missing</span>')+'<div class="ev">“'+esc(e.evidence)+'”</div></li>';}).join('')+'</ul>':'<p class="ev">None.</p>';
+ dBody.innerHTML='<h2 id="dTitle">'+esc(s.label)+'</h2><p style="margin:6px 0 0">'+esc(s.purpose)+'</p>'+
+ '<p style="margin:10px 0 0"><span class="vbadge" style="background:'+VC[s.verdict]+'">'+s.verdict+'</span> '+(s.mergeInto?'into '+skBtn(s.mergeInto):'')+' '+esc(s.reason)+'</p>'+
+ (s.brandGap?'<p class="bg" style="font-size:13.5px">◆ Brand gap: '+esc(s.brandGap)+'</p>':'')+
+ '<dl class="kv"><dt>Location</dt><dd class="path">'+esc(s.location)+'</dd><dt>Plugin</dt><dd>'+esc(s.plugin||'None (standalone skill)')+'</dd>'+(s.projects?'<dt>Projects</dt><dd>'+s.projects+(s.kind==='project-skill'?' checkout'+(s.projects===1?'':'s')+(s.variants>1?' ('+s.variants+' different versions of the file)':''):' project install'+(s.projects===1?'':'s'))+(s.staleProjects?', plus '+s.staleProjects+' install'+(s.staleProjects===1?'':'s')+' for folders that no longer exist':'')+'</dd>':'')+((s.alsoIn||[]).length?'<dt>Also at</dt><dd class="path">'+s.alsoIn.map(esc).join('<br>')+'</dd>':'')+'<dt>Loaded by</dt><dd>'+toolsOf(s).map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</dd><dt>Source</dt><dd>'+esc(s.src)+(s.enabled?' · enabled':' · on disk, not enabled')+'</dd><dt>Department</dt><dd>'+esc(s.dept)+'</dd><dt>Use case</dt><dd>'+esc(s.usecase)+'</dd>'+
+ '<dt>Triggers</dt><dd>'+list(s.triggers)+'</dd><dt>Inputs</dt><dd>'+list(s.inputs)+'</dd><dt>Outputs</dt><dd>'+list(s.outputs)+'</dd><dt>Connectors</dt><dd>'+list(s.connectors)+'</dd>'+
+ '<dt>Usage</dt><dd>'+esc(s.usage.countLabel)+' in window · tier '+esc(s.usage.tier)+(s.usage.last?' · last seen '+esc(s.usage.last):'')+(s.usage.sessions.length?'<div class="ev">'+s.usage.sessions.map(esc).join('<br>')+'</div>':'')+'</dd>'+
+ '<dt>Links</dt><dd>'+outs.length+' out · '+ins.length+' in</dd><dt>Status</dt><dd>'+(s.status==='new'?'New since last refresh'+(s.firstSeen?' (first seen '+esc(s.firstSeen)+')':''):s.status==='changed'?'File text changed since last refresh; verdict carried, not re-reviewed':'Unchanged since last refresh')+'</dd></dl>'+
+ '<h3 style="font-size:17px">Connections</h3>'+ego(id)+'<h3 style="font-size:16px;margin-top:14px">Links out</h3>'+eli(outs,'out')+'<h3 style="font-size:16px;margin-top:14px">Links in</h3>'+eli(ins,'in')+
+ '<p class="ev" style="margin-top:14px">Inputs, outputs and connectors are keyword scans of the file; triggers are the quoted phrases in its description, or its “use when” clause.</p>';
+ drawer.classList.add('open');dClose.focus();render();
+}
+function closeDrawer(){drawer.classList.remove('open');st.sel=null;render();}
+function renderPlug(){
+ const vis=S.filter(pass);const groups={};vis.forEach(s=>(groups[plugOf(s)]=groups[plugOf(s)]||[]).push(s));
+ const names=Object.keys(groups).sort((a,b)=>(a===NOPLUG)-(b===NOPLUG)||a.localeCompare(b));
+ let h='<div class="shown">'+(names.length-(groups[NOPLUG]?1:0))+' plugins and '+((groups[NOPLUG]||[]).length)+' standalone skills in view</div>';
+ if(!vis.length){p_plug.innerHTML=h+'<div class="empty">No skill matches these filters.</div>';return;}
+ h+='<div class="tw"><table class="ov"><thead><tr><th>Plugin</th><th>Source</th><th>Skills</th><th>Which skills</th></tr></thead><tbody>';
+ names.forEach(n=>{const g=groups[n].sort((a,b)=>a.name.localeCompare(b.name));const o=uniq(g.map(s=>s.origin||'Anthropic')).join(', ');
+  h+='<tr><td><b>'+esc(n)+'</b></td><td>'+esc(o)+'</td><td>'+g.length+'</td><td>'+g.map(s=>'<button type="button" class="sk" style="display:inline;margin-right:10px" data-id="'+esc(s.id)+'">'+esc(s.name)+'</button>').join(' ')+'</td></tr>';});
+ p_plug.innerHTML=h+'</tbody></table></div>';
+}
+function renderTool(){
+ const vis=S.filter(pass);const groups={};vis.forEach(s=>toolsOf(s).forEach(t=>(groups[t]=groups[t]||[]).push(s)));
+ const names=Object.keys(groups).sort((a,b)=>(a!=='Claude')-(b!=='Claude')||a.localeCompare(b));
+ let h='<div class="shown">'+names.length+' tools · a skill several tools can load is listed under each of them, and counted once in the tally</div>';
+ if(!vis.length){p_tool.innerHTML=h+'<div class="empty">No skill matches these filters.</div>';return;}
+ h+='<div class="tw"><table class="ov"><thead><tr><th>Tool</th><th>Skills</th><th>Shared with other tools</th><th>Which skills</th></tr></thead><tbody>';
+ names.forEach(n=>{const g=groups[n].sort((a,b)=>a.label.localeCompare(b.label));const sh=g.filter(s=>toolsOf(s).length>1).length;
+  h+='<tr><td><b>'+esc(n)+'</b></td><td>'+g.length+'</td><td>'+sh+'</td><td>'+g.map(s=>'<button type="button" class="sk" style="display:inline;margin-right:10px" data-id="'+esc(s.id)+'">'+esc(s.label)+'</button>').join(' ')+'</td></tr>';});
+ p_tool.innerHTML=h+'</tbody></table></div>';
+}
+function render(){({board:renderBoard,plug:renderPlug,tool:renderTool,chg:renderChg,heat:renderHeat,over:renderOver,recs:renderRecs})[st.tab]();}
+const p_chg=document.getElementById('p-chg'),p_board=document.getElementById('p-board'),p_heat=document.getElementById('p-heat'),p_over=document.getElementById('p-over'),p_recs=document.getElementById('p-recs'),p_plug=document.getElementById('p-plug'),p_tool=document.getElementById('p-tool');
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-id]');if(b){openDrawer(b.dataset.id);return;}
+ const t=ev.target.closest('[data-tab]');if(t){st.tab=t.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===t));['board','plug','tool','chg','heat','over','recs'].forEach(k=>document.getElementById('p-'+k).hidden=k!==st.tab);render();}});
+dClose.addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))closeDrawer();});
+['fDept','fUc','fTier','fVer','fSrc','fPlug','fEn','fTool'].forEach(id=>document.getElementById(id).addEventListener('change',render));
+q.addEventListener('input',()=>{st.q=q.value;st.sel=null;render();});
+clear.addEventListener('click',()=>{['fDept','fUc','fTier','fVer','fSrc','fPlug','fEn','fTool'].forEach(id=>document.getElementById(id).value='');q.value='';st.q='';st.sel=null;render();});
+const fmtD=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}catch(e){return d;}};
+if(M.auditedAt)document.getElementById('lede').textContent='Every SKILL.md the AI tools on '+(M.machine||'this machine')+' can load ('+(uniq(S.flatMap(toolsOf)).filter(t=>t!=='Claude').length?'Claude, '+uniq(S.flatMap(toolsOf)).filter(t=>t!=='Claude').join(', '):'Claude only')+'), last refreshed '+fmtD(M.auditedAt)+' (first audit '+fmtD(M.firstAudit||M.auditedAt)+'). Links come only from skill text. Where usage is unknown the map says “No data”.';
+render();
+// ---- on-demand refresh ----
+const R=M.refresh||{},TRIG=R.trigger||'',SRV='Claude Code Remote',KEY='skill-audit-last-fire';
+const rBtn=document.getElementById('rBtn'),rStat=document.getElementById('rStat'),rCopy=document.getElementById('rCopy');
+const baseStat=M.auditedAt?'Last refreshed '+fmtD(M.auditedAt)+'.':'Not refreshed yet.';
+const lastFire=()=>{try{return +localStorage.getItem(KEY)||0}catch(e){return 0}};
+function idle(){const lf=lastFire(),ago=Date.now()-lf;rStat.textContent=baseStat+(lf&&ago<20*60e3?' You started a refresh '+Math.max(1,Math.round(ago/60e3))+' min ago; reopen this page in a few minutes to see it.':'');}
+idle();
+let mcpP=null;try{mcpP=window.claude&&window.claude.use?window.claude.use('mcp'):null;}catch(e){mcpP=null;}
+const REQ='Refresh my Skill library audit artifact'+(R.url?' ('+R.url+')':'')+': run my scheduled task "Skill library audit refresh", or follow the steps of the steward skill-audit skill yourself.';
+rCopy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(REQ);rStat.textContent='Copied. Paste it into a Claude chat that can reach this machine.';}catch(e){rStat.textContent='Copy failed. Ask Claude: '+REQ;}});
+rBtn.addEventListener('click',async()=>{
+ const ago=Date.now()-lastFire();
+ if(ago<10*60e3){rStat.textContent='A refresh started '+Math.max(1,Math.round(ago/60e3))+' min ago is probably still running. Reopen this page in a few minutes.';return;}
+ if(!TRIG){rStat.textContent='No scheduled task is set up for this page yet. Run steward skills audit schedule, then set the task id with --trigger. Until then, use “Copy refresh request”.';return;}
+ rBtn.disabled=true;rStat.textContent='Starting a refresh…';
+ const mcp=mcpP?await mcpP.catch(()=>null):null;
+ if(!mcp){rBtn.disabled=false;rStat.textContent='This view can’t start a refresh (open the page on claude.ai). Use “Copy refresh request” instead.';return;}
+ try{
+  await mcp.callTool(SRV,'fire_trigger',{trigger_id:TRIG},{cache:false});
+  try{localStorage.setItem(KEY,String(Date.now()));}catch(e){}
+  rStat.textContent='Refresh started. A new session re-reads every skill on this machine and republishes this page, usually within 5–10 minutes. Reopen the page then.';
+ }catch(e){
+  rBtn.disabled=false;const c=e&&e.code;
+  const msg={needs_reauth:'Reconnect Claude Code Remote in claude.ai Settings → Connectors, then try again.',
+   server_not_connected:'Claude Code Remote isn’t connected for you. Add it in claude.ai Settings → Connectors, or use “Copy refresh request”.',
+   selection_required:'Pick which Claude Code Remote connector to use when claude.ai asks, then try again.',
+   not_in_manifest:'You turned off Claude Code Remote for this page. Allow it from the page’s Permissions menu, or use “Copy refresh request”.',
+   approval_required:'Starting a refresh needs your OK. Press Refresh now again and allow it when asked.',
+   blocked_by_policy:'Your organization blocks starting scheduled tasks from a page. Use “Copy refresh request” instead.',
+   tool_error:'The scheduled task didn’t start: '+((e&&e.message)||'no reason given')+'. Use “Copy refresh request” instead.',
+   server_unavailable:'Claude Code Remote didn’t answer, so the refresh may or may not have started. Check your scheduled task’s runs before trying again.',
+   upstream_error:'Claude Code Remote didn’t answer, so the refresh may or may not have started. Check your scheduled task’s runs before trying again.'}[c];
+  rStat.textContent=msg||('The refresh couldn’t start ('+(c||'unknown error')+'). Use “Copy refresh request” instead.');
+ }
+});
+})();
+</script>
+</body>
+</html>
