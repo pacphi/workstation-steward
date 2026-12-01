@@ -41,11 +41,11 @@ combination we claim.
 | Milestone | What it delivers | Stage | Done |
 | --- | --- | --- | --- |
 | [0. Portable engine](#milestone-0-a-portable-engine) | The engine runs on Linux with Linuxbrew and mise; the Mac's output is unchanged | Done | 9 / 9 |
-| [1. Linux providers](#milestone-1-linux-one-package-manager-at-a-time) | System packages per package manager, gated and reversible | Under way | 1 / 10 |
-| [2. Linux apps and trust](#milestone-2-linux-apps-and-trust-stores) | Flatpak, Snap, AppImage and the Electron window; trust store per family | Not started | 0 / 6 |
+| [1. Linux providers](#milestone-1-linux-one-package-manager-at-a-time) | System packages per package manager, gated and reversible | Under way | 3 / 10 |
+| [2. Linux apps and trust](#milestone-2-linux-apps-and-trust-stores) | Flatpak, Snap, AppImage and the Electron window; trust store per family | Under way | 4 / 6 |
 | [3. NixOS](#milestone-3-nixos) | The flake or channel as a whole, with generations as the way back | Not started | 0 / 6 |
 | [Testing](#testing-the-ci-matrix-and-install-checks) | A CI row and an install-check row for every combination we claim | Under way | 5 / 7 |
-| [The Linux release](#the-linux-release-the-bar) | 0.11.0: Milestone 0, apt, dnf and zypper at full parity | Under way | 1 / 8 |
+| [The Linux release](#the-linux-release-the-bar) | 0.11.0: Milestone 0, apt, dnf and zypper at full parity | Under way | 5 / 8 |
 | [Decisions](#decisions) | The choices the work depends on | All made | 12 / 12 |
 
 ## How to use this ledger
@@ -139,16 +139,18 @@ then, release-please's release PR stays open and gathers every change; the owner
 ticked.
 
 - [x] **Milestone 0 done** (0.1 to 0.9; #100).
-- [ ] **apt, dnf and zypper done:** each provider's checklist in [Milestone 1](#milestone-1-linux-one-package-manager-at-a-time).
-- [ ] **Their apps and trust items:** 2.1 for the Debian, Red Hat and SUSE families; 2.2 to 2.4 on their
-  distributions.
+- [x] **apt, dnf and zypper done:** each provider's checklist in [Milestone 1](#milestone-1-linux-one-package-manager-at-a-time)
+  (apt #101 to #108; dnf #112 to #115; zypper #117 to #119, #126, #129, #130, #139, #140).
+- [x] **Their apps and trust items:** 2.1 for the Debian, Red Hat and SUSE families; 2.2 to 2.4 on their
+  distributions (#142; D100 to D103).
 - [ ] **CI green** on the oldest and newest supported release of Debian, Ubuntu, Linux Mint, Fedora, openSUSE Leap
   and Tumbleweed.
 - [ ] **Install check, worktree mode,** from the release commit on every one of those rows (T.7):
   `gh workflow run install-check.yml -f ref=<release commit>`.
-- [ ] **End-to-end runs** (`--e2e`) pass for apt, dnf and zypper.
-- [ ] **Say it:** `package.json` `os` adds `linux`, the publish job moves to `ubuntu-latest`, and the README and [`../lifecycle.md`](../lifecycle.md#platforms)
-  say the steward runs on Linux with apt, dnf and zypper.
+- [x] **End-to-end runs** (`--e2e`) pass for apt, dnf and zypper ([the e2e results](#milestone-1-linux-one-package-manager-at-a-time);
+  Tumbleweed x86_64 12 / 12, run 46490221246; Leap 16.1 21 / 21; Tumbleweed ARM 17 / 17).
+- [x] **Say it:** `package.json` `os` adds `linux`, the publish job moves to `ubuntu-latest`, and the README and [`../lifecycle.md`](../lifecycle.md#platforms)
+  say the steward runs on Linux with apt, dnf and zypper (D104).
 - [ ] **Release,** then the install check in npm mode on every row before the release is announced. A failure there is
   fixed in 0.11.1.
 
@@ -598,7 +600,7 @@ Step 0 ran on the Mac (2026-11-30), since the cloud can't reach these hosts; the
 | --- | --- | --- | --- | --- |
 | ✅ apt | Debian, Ubuntu, Linux Mint, LMDE (the Linux release) | per package | Done: 1a read-only (#101, D75); 1b the upgrade with the sudo hand-off (#102, D76); 1c the rows, CI and the real-repo run (#103, D77); 1d its install-check row (#107, D78); 1e OS updates, read-only (#108, D79). npm mode on Linux waits for the release (R-2) | #101, #102, #103, #107, #108 |
 | ✅ dnf | Fedora (the Linux release) | per package | Done: step 0 (2026-11-11); 1a read-only (#112, D81); 1b the upgrade with the sudo hand-off (#113, D82); 1c the real-repo run, both Fedora rows passing (D83, #114); 1d the install-check rows, passing (run 43141398561); 1e OS updates, read-only (#115, D84). npm mode on Linux waits for the release (R-2) | #112, #113, #114, #115 |
-| 🟨 zypper | openSUSE Leap, Tumbleweed (the Linux release) | Leap per package (D-a); Tumbleweed dated snapshot (owner, 2026-11-13) | Under way: step 0 (2026-11-12); 1a read-only on Leap (#117, D85); 1b the upgrade with the sudo hand-off (#118, D86); 1c the real-repo run on Leap 16.0, passing (#119, D87); kept packages for the way back (D88); 1d the install-check rows, passing (run 46293723304); 1e OS updates, read-only (D98); Tumbleweed in snapshot mode on x86_64 (D90; the real-archive run passing, 12 / 12, D99), and on ARM by waiting with kept packages (D91; the whole ARM run passing on the real repo, 17 / 17, D92) (owner, 2026-11-13) | #117, #118, #119 |
+| ✅ zypper | openSUSE Leap, Tumbleweed (the Linux release) | Leap per package (D-a); Tumbleweed dated snapshot (owner, 2026-11-13) | Done: step 0 (2026-11-12); 1a read-only on Leap (#117, D85); 1b the upgrade with the sudo hand-off (#118, D86); 1c the real-repo run on Leap 16.0, passing (#119, D87); kept packages for the way back (D88); 1d the install-check rows, passing (run 46293723304); 1e OS updates, read-only (D98); Tumbleweed in snapshot mode on x86_64 (D90; the real-archive run passing, 12 / 12, D99), and on ARM by waiting with kept packages (D91; the whole ARM run passing on the real repo, 17 / 17, D92) (owner, 2026-11-13) | #117, #118, #119 |
 | ⬜ Flatpak | any | per package | Not started | |
 | ⬜ Snap | Ubuntu and others | per package | Not started | |
 | ⬜ pacman | Arch | dated snapshot | Not started | |
@@ -734,6 +736,7 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-12-01 | 40 | The Linux release's "say it" (D104): `package.json` `os` names `linux`, publish runs on `ubuntu-latest`, the README and `lifecycle.md` say Linux with apt, dnf and zypper; the bar ticks the boxes already proven (apt, dnf and zypper; their apps and trust items; the e2e runs), and "Where we are" catches up | |
 | 2026-12-01 | 39 | 2.2 done (D103): Flatpak and Snap reported against the wait, never held; Electron read inside snaps and Flatpak apps; `e2e.yml` with `apps` 9 / 9 on GitHub's runner (run 46564044188). Milestone 2's 2.1 to 2.4 are done for the Debian, Red Hat and SUSE families | |
 | 2026-12-01 | 38 | 2.2's first part (D102): the apps check on Linux, Electron app folders and AppImages judged against the supported window, AppImages read with `unsquashfs`, never run | |
 | 2026-12-01 | 37 | 2.1 done (D101; `--e2e --trust` 10 / 10 on five rows, run 46561010021): distrusted roots blocked with each family's own tool through the sudo hand-off, with a way back; `--e2e --trust` | |

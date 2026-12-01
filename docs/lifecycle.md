@@ -210,8 +210,10 @@ the tool copies under `.claude/` and `.claude-flow/`, `.git/info/exclude`). Trac
 
 ## Platforms
 
-v1 runs on **macOS**. mise and Homebrew are the first two providers, and both also run on Linux, which comes next,
-then NixOS, then Windows. Support follows package managers, not distributions: each package manager (Homebrew, apt, dnf,
+The steward runs on **macOS**, and on **Linux** with **apt** (Debian, Ubuntu, Linux Mint), **dnf** (Fedora) and
+**zypper** (openSUSE Leap and Tumbleweed), from 0.11.0 (D104). The supported releases of each distribution, and how
+they are chosen, are in [`platforms/parity.md`](platforms/parity.md#supported-platforms-and-minimum-versions). NixOS and
+Windows come next. Support follows package managers, not distributions: each package manager (Homebrew, apt, dnf,
 pacman, winget, scoop …) is a provider that lists what is installed and outdated, gives publish dates for the
 release-age gate, upgrades one package, and says whether it can roll back. The steward reads `/etc/os-release` to
 pick Linux providers. The audit becomes a set of checks, each knowing which platforms it applies to (D43).
@@ -222,11 +224,11 @@ The work for Linux and NixOS, and how far it has got, is tracked in [`platforms/
   host.toml: *Built (R5c).*
 - `steward sc audit`, `plan` and `upgrade` run them: *Built (R5c).* Each switched only after the Bash and Node versions
   printed identical output on the same Mac; the Bash audit and upgrade are retired.
-- Then, one provider per PR, in this order: *Planned.*
-  1. **Linux**, by package manager: apt (Debian, Ubuntu, Linux Mint), dnf (Fedora) and zypper (openSUSE) first, and
-     the steward's first Linux release waits until all three reach full parity
-     ([the bar](platforms/parity.md#the-linux-release-the-bar)); then, one release each, Flatpak and Snap, pacman (Arch)
-     and apk (Alpine); then, best effort, xbps (Void), portage (Gentoo) and slackpkg (Slackware);
+- Then, one provider per PR, in this order:
+  1. **Linux**, by package manager: apt (Debian, Ubuntu, Linux Mint), dnf (Fedora) and zypper (openSUSE) first, the
+     steward's first Linux release, 0.11.0 ([the bar](platforms/parity.md#the-linux-release-the-bar)): *Built.*
+     Flatpak and Snap updates are reported against the wait, never taken (D103). Then, *planned*, one release each,
+     pacman (Arch) and apk (Alpine); then, best effort, xbps (Void), portage (Gentoo) and slackpkg (Slackware);
   2. **NixOS** ([nixos.org](https://nixos.org/)): declarative, so its provider plans a dated update of the flake or
      channel as a whole rather than one package at a time, and rolls back to a previous generation;
   3. **Windows 11 and WSL**: winget, Scoop and Chocolatey; inside WSL, the Linux providers apply.

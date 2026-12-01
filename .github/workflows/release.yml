@@ -2,7 +2,7 @@
 # Conventional Commit types since the last release) and the rolling, grouped CHANGELOG.md. GitHub holds the checks of
 # a PR this workflow opens or updates until a maintainer approves them ("Approve workflows to run"); the approved runs
 # are the PR's required checks (docs/maintainers.md; close and reopen also runs them). Merging it
-# tags vX.Y.Z and creates the GitHub release; then the tagged commit is tested on macOS and published to npm with
+# tags vX.Y.Z and creates the GitHub release; then the tagged commit is tested on macOS and Linux and published to npm with
 # Trusted Publishing (OIDC, no token) and provenance, after tools/publish-guard.js agrees. Started by hand with a tag
 # (gh workflow run release.yml -f tag=vX.Y.Z), it tests and publishes a release that already exists. The npm side is
 # set up once by the maintainer: docs/maintainers.md. The `npm` environment (the only one npm's trust accepts) runs only
@@ -107,7 +107,7 @@ jobs:
   publish:
     needs: [release-please, test-macos, test-linux]
     if: ${{ !cancelled() && needs.test-macos.result == 'success' && needs.test-linux.result == 'success' }}
-    runs-on: macos-latest   # the package is macOS-only (os: darwin)
+    runs-on: ubuntu-latest  # the package runs on macOS and Linux (os: darwin, linux; D104); either runner can publish it
     environment: npm
     permissions:
       contents: read
