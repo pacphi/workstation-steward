@@ -3,6 +3,13 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.12.1](https://github.com/pacphi/workstation-steward/compare/v0.12.0...v0.12.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **skill-audit:** skills named inside a recommendation stay in the line ([#152](https://github.com/pacphi/workstation-steward/issues/152)) ([eeaa350](https://github.com/pacphi/workstation-steward/commit/eeaa3509039ae33ef43513bf6f70d2c1fbcc7534))
+
 ## [0.12.0](https://github.com/pacphi/workstation-steward/compare/v0.11.0...v0.12.0) (2026-12-01)
 
 
