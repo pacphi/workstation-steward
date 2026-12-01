@@ -635,19 +635,19 @@ pre.block{margin:10px 0 0;background:#04131A;border:1px solid var(--line);border
   <div id="lantern" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">
-      <p class="eyebrow">A film in ten acts · release 0.10.1</p>
+      <p class="eyebrow">A film in ten acts · release 0.11.0</p>
       <h1>Workstation Steward</h1>
       <p class="dek">A harbormaster for everything that lands on your machine, and a pilot when you need one.</p>
-      <p class="sub">Your Mac runs hundreds of tools from many sources, and each one updates on its own schedule. The steward is the one place that decides what is allowed in, and when. With its skills installed, open Claude Code and it tells you, once, what needs you; answer in plain words. Nothing changes without your word, and every change can be undone.</p>
+      <p class="sub">Your machine runs hundreds of tools from many sources, and each one updates on its own schedule. The steward is the one place that decides what is allowed in, and when. With its skills installed, open Claude Code and it tells you, once, what needs you; answer in plain words. Nothing changes without your word, and every change can be undone.</p>
       <div class="hero-actions">
         <a class="btn primary" href="#act-1">Start the film</a>
         <a class="btn" href="#act-10">Skip to the install</a>
       </div>
       <ul class="badges" aria-label="At a glance">
-        <li>macOS today</li>
+        <li>macOS and Linux today</li>
         <li>MIT · open source</li>
         <li>Nothing changes on its own</li>
-        <li class="next">Linux and Windows on the horizon</li>
+        <li class="next">Windows and NixOS on the horizon</li>
       </ul>
     </div>
   </div>
@@ -733,7 +733,7 @@ pre.block{margin:10px 0 0;background:#04131A;border:1px solid var(--line);border
       <ul>
         <li>you want updates to happen silently in the background. Nothing changes on its own, on purpose: the only thing that runs unasked is a short look that reads and never writes.</li>
         <li>you want a window to click in. It is a conversation in Claude Code, and eight commands for when you'd rather type.</li>
-        <li>you work on Linux or Windows today. macOS came first; the rest is charted in Act IX.</li>
+        <li>you work on Windows today, or on a Linux without apt, dnf or zypper. macOS and those three came first; the rest is charted in Act IX.</li>
       </ul>
     </div>
   </div>
@@ -784,7 +784,7 @@ pre.block{margin:10px 0 0;background:#04131A;border:1px solid var(--line);border
 [policy]
 <i># mise, Homebrew and Renovate all read it</i>
 min_release_age_days = <b id="toml-days">3</b></pre>
-          <p class="note">The ages are real ones from recorded sessions. The steward's own release 0.10.1 shows its true age as you read this, because installed through mise it waits out the same gate as every other tool.</p>
+          <p class="note">The ages are real ones from recorded sessions. The steward's own release 0.11.0 shows its true age as you read this, because installed through mise it waits out the same gate as every other tool.</p>
         </div>
       </div>
     <ul class="rules">
@@ -800,7 +800,7 @@ min_release_age_days = <b id="toml-days">3</b></pre>
 <!-- ================= ACT IV ================= -->
 <section class="act" id="act-4" aria-labelledby="h-act4">
   <div class="act-card"><div class="glow"></div><div class="wrap">
-    <p class="act-no"><b>IV</b> Storms <span class="soon">next release</span></p>
+    <p class="act-no"><b>IV</b> Storms</p>
     <h2 id="h-act4" class="rv">Storm warnings</h2>
     <p class="dek rv" data-d="1">The gate keeps trouble out. Storms find the ships already moored.</p>
   </div></div>
@@ -850,10 +850,11 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <ul>
             <li><b>Casks and other apps</b><span>Their own updaters. <code>steward sc audit</code> flags an app behind its vendor's release, or on an Electron too old for fixes.</span></li>
             <li><b>The App Store and macOS</b><span>Software Update. The audit lists what's waiting, and the forecast warns when your macOS reaches its end of life.</span></li>
+            <li><b>Linux and its own updates</b><span>The audit lists what apt, dnf or zypper has waiting and whether a restart is due, and warns when your release reaches its end of support. Flatpak and Snap updates are listed, never taken for you.</span></li>
             <li><b>Docker images</b><span>Pin each one by digest; the audit flags floating tags. Scan images with a scanner you choose and run yourself.</span></li>
             <li><b>Tools with no parts list</b><span>Rust, C and Python programs among the mise tools: watch their GitHub security alerts. The gate still holds each new release.</span></li>
             <li><b>Formulae Homebrew can't match</b><span><code>brew vulns --list-skipped</code> names them; their upstream project's security page is the source.</span></li>
-            <li><b>A flaw in the news</b><span>Ask the pilot. It reads the primary source, not the posts about it, then checks this Mac.</span></li>
+            <li><b>A flaw in the news</b><span>Ask the pilot. It reads the primary source, not the posts about it, then checks this machine.</span></li>
           </ul>
           <p class="note">A warning means the flawed version is aboard, not that your work reaches the flaw. Unrated warnings count as serious until someone rates them.</p>
         </div>
@@ -1020,7 +1021,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
       <div class="berth-panel panel" id="berth-panel">
         <p class="eyebrow" id="bp-area">Supply chain</p>
         <h3 id="bp-title">The docks</h3>
-        <p id="bp-words">Everything that lands on the machine: mise tools and mise itself, the global npm command-line tools, Homebrew formulae and casks, apps and the runtimes they bundle, the App Store, macOS, trust stores, Docker images, and known signs of compromise.</p>
+        <p id="bp-words">Everything that lands on the machine: mise tools and mise itself, the global npm command-line tools, Homebrew formulae and casks, Linux packages from apt, dnf and zypper, apps and the runtimes they bundle, the App Store, OS updates, trust stores, Docker images, and known signs of compromise.</p>
         <p class="rule" id="bp-rule">Decides when a version may come in.</p>
         <ul class="cmds" id="bp-cmds"></ul>
         <div class="berth-tabs" role="group" aria-label="Choose a berth">
@@ -1122,7 +1123,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
   </div></div>
   <div class="wrap act-body">
     <div class="horizon rv">
-      <svg viewBox="0 0 1200 300" role="img" aria-label="A horizon with four lighthouses. The near one, macOS, is lit. Linux, Windows with WSL, and NixOS stand further out, unlit and marked planned.">
+      <svg viewBox="0 0 1200 300" role="img" aria-label="A horizon with four lighthouses. The near two, macOS and Linux, are lit. Windows with WSL and NixOS stand further out, unlit and marked planned.">
         <rect x="0" y="168" width="1200" height="3" fill="#2A4B4E" opacity=".8"/>
         <g class="lh now" transform="translate(190 0)">
           <circle class="flare" cx="0" cy="92" r="26"/><circle class="flare" cx="0" cy="92" r="44"/>
@@ -1131,26 +1132,28 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <text x="0" y="206">macOS</text>
           <text class="sm" x="0" y="226">Homebrew · mise · App Store</text>
           <text class="sm" x="0" y="244">apps · trust stores · Docker</text>
-          <text class="sm" x="0" y="266" style="fill:#3FD48E">shipping now · 0.10.1</text>
+          <text class="sm" x="0" y="266" style="fill:#3FD48E">shipping now · 0.11.0</text>
         </g>
-        <g class="lh planned" transform="translate(560 0)">
-          <polygon class="tower" points="-10,168 10,168 7,124 -7,124"/><rect class="tower" x="-10" y="114" width="20" height="10" rx="2"/>
+        <g class="lh now" transform="translate(500 0)">
+          <circle class="flare" cx="0" cy="92" r="26"/><circle class="flare" cx="0" cy="92" r="44"/>
+          <polygon class="tower" points="-16,168 16,168 11,104 -11,104"/><rect class="tower" x="-15" y="90" width="30" height="14" rx="2"/><polygon class="tower" points="-15,90 15,90 0,80"/>
+          <circle class="glow" cx="0" cy="97" r="6"/>
           <text x="0" y="206">Linux</text>
-          <text class="sm" x="0" y="226">apt · dnf · zypper · pacman</text>
-          <text class="sm" x="0" y="244">portage · slackpkg · apk · xbps</text>
-          <text class="sm" x="0" y="266">planned · first</text>
+          <text class="sm" x="0" y="226">apt · dnf · zypper</text>
+          <text class="sm" x="0" y="244">then pacman · apk</text>
+          <text class="sm" x="0" y="266" style="fill:#3FD48E">shipping now · 0.11.0</text>
         </g>
         <g class="lh planned" transform="translate(860 0)">
           <polygon class="tower" points="-8,168 8,168 6,134 -6,134"/><rect class="tower" x="-8" y="126" width="16" height="8" rx="2"/>
           <text x="0" y="206">Windows 11 + WSL</text>
           <text class="sm" x="0" y="226">winget · Scoop · Chocolatey</text>
-          <text class="sm" x="0" y="266">planned · second</text>
+          <text class="sm" x="0" y="266">planned · next</text>
         </g>
         <g class="lh planned" transform="translate(1080 0)">
           <polygon class="tower" points="-6,168 6,168 5,142 -5,142"/><rect class="tower" x="-6" y="136" width="12" height="6" rx="1.5"/>
           <text x="0" y="206">NixOS</text>
           <text class="sm" x="0" y="226">a dated update of the flake</text>
-          <text class="sm" x="0" y="266">planned · third</text>
+          <text class="sm" x="0" y="266">planned · after</text>
         </g>
       </svg>
     </div>
@@ -1163,19 +1166,21 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <li><span class="ck">✓</span><span><b>Standing orders:</b> every step labelled with who takes it, your <code>[autonomy]</code> level for what runs unattended, and <code>steward fix</code> to work through it.</span></li>
           <li><span class="ck">✓</span><span><b>Eight everyday commands,</b> and one yes for each routine job: <code>upgrade</code>, <code>ai fix</code>, <code>projects apply</code>, <code>fleet tidy</code>.</span></li>
           <li><span class="ck">✓</span><span><b>The supply chain of a Mac:</b> mise tools and mise itself, global npm tools, Homebrew formulae and casks, apps and their bundled runtimes, the App Store, macOS, trust stores, Docker images, indicators of compromise.</span></li>
+          <li><span class="ck">✓</span><span><b>Linux, with apt, dnf and zypper:</b> Debian, Ubuntu, Linux Mint, Fedora, openSUSE Leap and Tumbleweed. Packages held to the gate, upgraded through <code>sudo</code> you run yourself, and rolled back to the exact build; OS updates, distrusted roots, browsers, apps and AppImages; Flatpak and Snap listed.</span></li>
+          <li><span class="ck">✓</span><span><b>Storm warnings:</b> <code>steward sc vulns</code> reads npm and Python tools, Go programs and Homebrew formulae against OSV, CISA's exploited list, FIRST's forecast and endoflife.date; <code>vulns-fix</code> repairs with one yes, <code>isolate</code> moors one apart (Act IV).</span></li>
           <li><span class="ck">✓</span><span><b>The gate, the soak and the way back:</b> a 3-day release-age gate with the advisory exception, old installs kept 3 days, <code>steward rollback</code>.</span></li>
           <li><span class="ck">✓</span><span><b>Same-day Node security releases</b> through <code>steward sc node-patch</code>: checksummed, byte-checked, with the previous Node kept.</span></li>
           <li><span class="ck">✓</span><span><b>AI tooling add-on:</b> Ruflo, AgentDB, AQE, Brain and RuVector. Drift checks, repinning, and guards that keep self-updates and daemons off.</span></li>
           <li><span class="ck">✓</span><span><b>Projects add-on:</b> scan, decide, onboard, reconcile and offboard, with a registry of your decisions.</span></li>
-          <li><span class="ck">✓</span><span><b>Fleet:</b> Renovate patterns, a repo's bot PRs folded into one verified PR, checkouts brought level after merges.</span></li>
+          <li><span class="ck">✓</span><span><b>Fleet:</b> Renovate patterns, a repo's bot PRs folded into one verified PR, checkouts brought level after merges: <code>steward fleet tidy</code> runs <code>fleet sync</code> (fast-forward only) and <code>fleet prune-merged</code> (merged branches only) with one yes.</span></li>
           <li><span class="ck">✓</span><span><b>Signed build provenance</b> on every release since 0.1.0, and your config kept in step with its repo by <code>steward config sync</code>.</span></li>
         </ul>
       </div>
       <div class="panel next rv" data-d="1">
         <h3><i></i>Charted next</h3>
         <ul class="feat">
-          <li><span class="pl"></span><span><b>Storm warnings:</b> <code>steward sc vulns</code> reads npm and Python tools, Go programs and Homebrew formulae against OSV, CISA's exploited list, FIRST's forecast and endoflife.date; <code>vulns-fix</code> repairs with one yes, <code>isolate</code> moors one apart (Act IV). Next: OpenVEX, a CycloneDX inventory, each Linux source. <span class="tagp">built · next release</span></span></li>
-          <li><span class="pl"></span><span><b>Linux,</b> one package manager at a time: apt, dnf, zypper, pacman, portage, slackpkg, apk, xbps. <span class="tagp">planned</span></span></li>
+          <li><span class="pl"></span><span><b>Storm warnings, further:</b> OpenVEX, a CycloneDX inventory, and each Linux source. <span class="tagp">planned</span></span></li>
+          <li><span class="pl"></span><span><b>More of Linux,</b> one package manager per release: pacman, then apk; then, best effort, xbps, portage and slackpkg. <span class="tagp">planned</span></span></li>
           <li><span class="pl"></span><span><b>Windows 11 and WSL:</b> winget, Scoop and Chocolatey. Inside WSL, the Linux providers apply. <span class="tagp">planned</span></span></li>
           <li><span class="pl"></span><span><b>NixOS:</b> a dated update of the flake or channel as a whole, and a roll back to a previous generation. <span class="tagp">planned</span></span></li>
           <li><span class="pl"></span><span><b><code>steward sc add &lt;tool&gt;</code>:</b> the whole vetting checklist as one guided command. <span class="tagp">planned</span></span></li>
@@ -1201,11 +1206,11 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <li class="rv"><div>
             <h3>Install through mise</h3>
             <div class="cmd"><code>mise use -g \
-  npm:workstation-steward@0.10.1</code><button class="copy" data-copy="mise use -g npm:workstation-steward@0.10.1">Copy</button></div>
-            <p>mise then keeps the steward current under the same release-age gate as your other tools. Needs Node 26 or later. 0.10.1 was the current release when this page was made. Plain <code>npm install -g</code> works too, and <code>npx workstation-steward@0.10.1 version</code> lets you look without installing.</p>
+  npm:workstation-steward@0.11.0</code><button class="copy" data-copy="mise use -g npm:workstation-steward@0.11.0">Copy</button></div>
+            <p>mise then keeps the steward current under the same release-age gate as your other tools. Needs Node 26 or later. 0.11.0 was the current release when this page was made. Plain <code>npm install -g</code> works too, and <code>npx workstation-steward@0.11.0 version</code> lets you look without installing.</p>
             <p class="note">Until 27 November 2026, mise asks for an approval because the package is less than 30 days old. Use this form instead:</p>
             <div class="cmd"><code>mise use -g \
-  'npm:workstation-steward[<wbr>allow_low_downloads=true]<wbr>@0.10.1'</code><button class="copy" data-copy="mise use -g 'npm:workstation-steward[allow_low_downloads=true]@0.10.1'">Copy</button></div>
+  'npm:workstation-steward[<wbr>allow_low_downloads=true]<wbr>@0.11.0'</code><button class="copy" data-copy="mise use -g 'npm:workstation-steward[allow_low_downloads=true]@0.11.0'">Copy</button></div>
           </div></li>
           <li class="rv"><div>
             <h3>Check it</h3>
@@ -1262,7 +1267,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <summary>Check that a release is genuine</summary>
           <div class="in">
             <p>Every release carries a provenance record. It should name this repository and its release workflow. On npmjs.com a version that has one shows a green check; from a terminal, with <code>jq</code>:</p>
-<pre class="block">curl -s https://registry.npmjs.org/-/npm/v1/attestations/workstation-steward@0.10.1 |
+<pre class="block">curl -s https://registry.npmjs.org/-/npm/v1/attestations/workstation-steward@0.11.0 |
   jq -r '.attestations[] | select(.predicateType | test("slsa"))
          | .bundle.dsseEnvelope.payload | @base64d | fromjson
          | .predicate.buildDefinition.externalParameters.workflow | "\(.repository) \(.path)"'
@@ -1283,7 +1288,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
 
 <footer class="credits"><div class="wrap">
   <h2>Credits</h2>
-  <p>Made from the steward's own docs and recorded sessions, October 2026, for release 0.10.1; Act IV from a recorded run and primary sources of 2 November 2026, for the next release. Where a number appears, it came from one of these.</p>
+  <p>Made from the steward's own docs and recorded sessions, October 2026, for release 0.10.1; Act IV from a recorded run and primary sources of 2 November 2026; brought up to date for release 0.11.0, the first for Linux, on 1 December 2026. Where a number appears, it came from one of these.</p>
   <ol>
     <li><a href="https://github.com/pacphi/workstation-steward#readme" rel="noopener">workstation-steward README</a>: why it is different, install, the skills, provenance.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/guide.md" rel="noopener">docs/guide.md</a>: why it exists, the four October 2026 events, the rules it lives by.</li>
@@ -1292,7 +1297,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/briefing.md" rel="noopener">docs/briefing.md</a>: the one next step, the session-start hook, who takes each step, standing orders (<code>[autonomy]</code>), <code>steward fix</code>.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/skills/README.md" rel="noopener">skills/README.md</a>: the Claude Code skills, what to ask, and the recorded sessions the pilot retells.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/tree/main/docs/assets" rel="noopener">docs/assets</a>: the recorded sessions the terminals retell (the skills session, upgrade and rollback, projects, review, the briefing).</li>
-    <li><a href="https://registry.npmjs.org/workstation-steward" rel="noopener">npm registry</a>: 0.10.1 is the release this page describes, published 2026-10-31 UTC.</li>
+    <li><a href="https://registry.npmjs.org/workstation-steward" rel="noopener">npm registry</a>: 0.11.0 is the release this page describes, published 2026-12-01 UTC.</li>
     <li>LiteLLM, 21 October 2026: <a href="https://smartscope.blog/en/blog/litellm-1-107-0-malware-incident-verification-commands-2026/" rel="noopener">SmartScope</a>, <a href="https://ai-tldr.dev/releases/litellm-1-107-0-pypi-compromise/" rel="noopener">ai-tldr</a>, <a href="https://techjacksolutions.com/scc-vendor-rollup/litellm-berriai-vulnerability-rollup-2026-10-22/" rel="noopener">TechJack</a>. Third-party write-ups; check the vendor's advisory before acting on timings.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/vulnerabilities.md" rel="noopener">docs/vulnerabilities.md</a>: Act IV's sources and coverage, where to keep a lookout, the limits, and the primary source for each claim. The coverage line and the vessels come from a recorded run on 2 November 2026.</li>
     <li>The weather services: <a href="https://google.github.io/osv.dev/data/" rel="noopener">OSV's data sources</a> (GitHub's advisory database, the Go and PyPI databases, OpenSSF's malicious-packages reports), <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" rel="noopener">CISA's Known Exploited Vulnerabilities</a>, <a href="https://www.first.org/epss/" rel="noopener">FIRST's EPSS</a> and <a href="https://endoflife.date" rel="noopener">endoflife.date</a>; Homebrew's own check, <a href="https://brew.sh/2026/09/13/homebrew-7.0.0/" rel="noopener">Homebrew 7.0.0</a>.</li>
@@ -1439,7 +1444,7 @@ hero.addEventListener('pointermove',e=>{
 /* ---------- Act III: the gate ---------- */
 (function gate(){
   const root=$('#gate'); if(!root) return;
-  const selfAge=Math.max(0,Math.floor((Date.now()-Date.parse('2026-10-31T23:00:17Z'))/864e5));
+  const selfAge=Math.max(0,Math.floor((Date.now()-Date.parse('2026-12-01T18:50:42Z'))/864e5));
   const R=[
     {id:'gh',name:'gh',ver:'2.103.1 → 2.103.2',age:3,kind:'tool',via:'mise'},
     {id:'cf',name:'cloudflared',ver:'2026.10.3 → 2026.10.5',age:3,kind:'tool',via:'brew'},
@@ -1447,7 +1452,7 @@ hero.addEventListener('pointermove',e=>{
     {id:'node',name:'node',ver:'security fix · advisory',age:0,kind:'advisory',via:'mise'},
     {id:'ff',name:'firefox',ver:'new release · browser',age:0,kind:'browser',via:'cask'},
     {id:'pg',name:'postgres',ver:'16.15 → 18 · major',age:12,kind:'major',via:'mise'},
-    {id:'ws',name:'workstation-steward',ver:'0.10.1 · itself',age:selfAge,kind:'tool',via:'mise'}
+    {id:'ws',name:'workstation-steward',ver:'0.11.0 · itself',age:selfAge,kind:'tool',via:'mise'}
   ];
   const S={gate:3,adv:true,browser:true,day:0};
   const zones={hold:$('#z-hold'),take:$('#z-take'),ask:$('#z-ask')};
@@ -1745,10 +1750,10 @@ function makeTerm(body, buttons){
 (function map(){
   const svg=$('#mapsvg'); if(!svg) return;
   const B={
-    sc:{area:'Supply chain',title:'The docks',words:'Everything that lands on the machine: mise tools and mise itself, the global npm command-line tools, Homebrew formulae and casks, apps and the runtimes they bundle, the App Store, macOS, trust stores, Docker images, and known signs of compromise.',rule:'Decides when a version may come in.',cmds:['steward upgrade','steward sc plan','steward sc audit','steward sc node-patch <x.y.z>','steward sc prune','steward rollback'],boat:'translate(190 268)'},
+    sc:{area:'Supply chain',title:'The docks',words:'Everything that lands on the machine: mise tools and mise itself, the global npm command-line tools, Homebrew formulae and casks, Linux packages from apt, dnf and zypper, apps and the runtimes they bundle, the App Store, OS updates, trust stores, Docker images, and known signs of compromise.',rule:'Decides when a version may come in.',cmds:['steward upgrade','steward sc plan','steward sc audit','steward sc node-patch <x.y.z>','steward sc prune','steward rollback'],boat:'translate(190 268)'},
     ai:{area:'AI tooling <span class="addon">add-on</span>',title:'The bonded warehouse',words:'Ruflo and AgentDB, AQE, RuvNet Brain and RuVector: which versions are qualified, how projects launch them, and the guards that keep them from updating or spending tokens on their own. Off until you turn it on.',rule:'Decides whether a version is qualified. It never installs one that supply chain has not cleared.',cmds:['steward ai drift','steward ai fix','steward ai repin','steward ai guard'],boat:'translate(560 268)'},
     projects:{area:'Projects <span class="addon">add-on</span>',title:'The registry office',words:'Every project under your roots, found automatically. A registry records your decision for each: onboarded with its chosen tools, ignored, or deferred. Onboarding writes that project’s files, shows every one first, and never commits.',rule:'Runs the per-project steps of both areas. Each project chooses its own tools, or none.',cmds:['steward projects','steward projects --apply','steward projects apply','steward projects onboard <path>','steward projects offboard <path>'],boat:'translate(795 268)'},
-    fleet:{area:'Fleet',title:'The shipping lanes',words:'The GitHub side. Renovate proposes updates as pull requests. A repo’s pile of bot PRs gets folded into one verified PR with every audit green. After merges, steward fleet tidy brings a checkout level by fast-forward only and deletes the branches whose pull requests merged.',rule:'Repos change through pull requests only, never by editing a checkout.',cmds:['steward fleet tidy <repo>','steward fleet sync <repo>','/steward:pr-consolidation'],boat:'translate(420 150)'}
+    fleet:{area:'Fleet',title:'The shipping lanes',words:'The GitHub side. Renovate proposes updates as pull requests. A repo’s pile of bot PRs gets folded into one verified PR with every audit green. After merges, steward fleet tidy brings a checkout level by fast-forward only and deletes the branches whose pull requests merged.',rule:'Repos change through pull requests only, never by editing a checkout.',cmds:['steward fleet tidy <repo>','steward fleet sync <repo>','steward fleet prune-merged <repo>','/steward:pr-consolidation'],boat:'translate(420 150)'}
   };
   const boat=$('#mapboat');
   function select(k){

@@ -2,7 +2,7 @@
 # Conventional Commit types since the last release) and the rolling, grouped CHANGELOG.md. GitHub holds the checks of
 # a PR this workflow opens or updates until a maintainer approves them ("Approve workflows to run"); the approved runs
 # are the PR's required checks (docs/maintainers.md; close and reopen also runs them). Merging it
-# tags vX.Y.Z and creates the GitHub release; then the tagged commit is tested on macOS and published to npm with
+# tags vX.Y.Z and creates the GitHub release; then the tagged commit is tested on macOS and Linux and published to npm with
 # Trusted Publishing (OIDC, no token) and provenance, after tools/publish-guard.js agrees. Started by hand with a tag
 # (gh workflow run release.yml -f tag=vX.Y.Z), it tests and publishes a release that already exists. The npm side is
 # set up once by the maintainer: docs/maintainers.md. The `npm` environment (the only one npm's trust accepts) runs only
@@ -73,9 +73,9 @@ jobs:
           git fetch -q origin main
           git merge-base --is-ancestor HEAD origin/main || { echo "the tag's commit is not on main"; exit 1; }
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
-          version: 2026.11.14
+          version: 2026.12.0
           install: false
       - run: mise install
       - run: npm ci --ignore-scripts --prefix tools/types
@@ -95,9 +95,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag || needs.release-please.outputs.tag_name }}
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
-          version: 2026.11.14
+          version: 2026.12.0
           install: false
       - run: mise install
       - run: npm ci --ignore-scripts --prefix tools/types
@@ -107,7 +107,7 @@ jobs:
   publish:
     needs: [release-please, test-macos, test-linux]
     if: ${{ !cancelled() && needs.test-macos.result == 'success' && needs.test-linux.result == 'success' }}
-    runs-on: macos-latest   # the package is macOS-only (os: darwin)
+    runs-on: ubuntu-latest  # the package runs on macOS and Linux (os: darwin, linux; D104); either runner can publish it
     environment: npm
     permissions:
       contents: read
@@ -125,9 +125,9 @@ jobs:
           SHA: ${{ needs.test-macos.outputs.sha }}
         run: |
           [ "$(git rev-parse "refs/tags/${TAG}^{commit}")" = "$SHA" ] || { echo "$TAG moved after it was tested"; exit 1; }
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
-          version: 2026.11.14
+          version: 2026.12.0
           install: false
       - run: mise install node npm   # npm 11.5.1 or later is needed for Trusted Publishing
       - run: mise exec -- node tools/publish-guard.js

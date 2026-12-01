@@ -94,6 +94,9 @@ test('receipt-unfinished: a root upgrade handed over and not yet run names the l
   assert.equal(x.skill, 'supply-chain');
   assert.match(x.why, /run the sudo line yourself.*then.*--resume/);
   none(facts({ backups: [bk('apt-upgrade', { ...r, complete: true, outcome: 'done' })] }), 'receipt-unfinished');
+  // the trust store's block (parity 2.1) goes through the same hand-off, and says what it is
+  const t = { ...r, source: 'trust', command: 'sudo install -D -m 0644 a b && sudo update-ca-trust extract', items: [{ name: 'emSign ECC Root CA - G3' }] };
+  assert.equal(one(facts({ backups: [bk('trust-upgrade', t)] }), 'receipt-unfinished').text, `blocking a distrusted root in the system trust store is waiting on you: ${t.command}`);
 });
 
 test('receipt-unfinished: a config sync is never sent to --rollback (it refuses an unfinished one); a refused carry is finished', () => {

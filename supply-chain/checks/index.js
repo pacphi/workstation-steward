@@ -88,6 +88,7 @@ const packages = id => async (ctx, out) => {
     const facts = { fix: FIX.upgrade, name, have, want, age };
     const from = j.from ? `, ${j.from}` : '';
     if (j.exception) out.action(`${s.tag}: ${name} ${have} -> ${want} (security exception: ${j.exception})`, { ...facts, note: `security exception: ${j.exception}` });
+    else if (j.always) out.action(`${s.tag}: ${name} ${have} -> ${want} (${age}d old${from}; always_current: never held)`, { ...facts, note: 'always_current' });
     else if (j.verdict === 'take') out.action(`${s.tag}: ${name} ${have} -> ${want} (${age}d old${from})`, facts);
     else out.held(`${name} ${have} -> ${want} (${age}d old${from}${s.heldEta ? `; eligible in ${min - age}d` : ''})`, { ...facts, note: `eligible in ${min - age}d` });
   }
@@ -95,6 +96,42 @@ const packages = id => async (ctx, out) => {
 };
 
 const minAge = ctx => ctx.cfg.policy.min_release_age_days;
+
+// electronFloor(ctx) — the oldest Electron major still given security fixes: npm's latest major less the supported ones, plus one
+async function electronFloor(ctx) {
+  detail(ctx, "Electron's latest release (npm)");
+  const latest = (await ctx.run('npm', ['view', 'electron', 'dist-tags.latest'])).stdout.trim() || '0';
+  return parseInt(latest, 10) - (ctx.policy.electron_supported_majors ?? 3) + 1;
+}
+
+// linuxApps(ctx, out) — the apps check on Linux (parity 2.2, D102): each Electron app folder and AppImage, its Electron
+// against the supported window, read from its files (lib/linuxapps.js). Read-only, as on macOS
+async function linuxApps(ctx, out) {
+  const LA = require('../../lib/linuxapps.js'), tilde = require('../../lib/config.js').tilde;
+  const dirs = LA.folders(ctx), images = LA.appImages(ctx);
+  if (!dirs.length && !images.length) { out.line('no Electron app folders or AppImages found'); return; }
+  const floor = await electronFloor(ctx);
+  if (!(floor > 0)) { out.note(`Electron's latest release couldn't be read from npm: ${dirs.length + images.length} app(s) not checked`); return; }
+  let ok = 0;
+  const judge = (name, where, v) => {
+    if (!v) return;
+    if (parseInt(v, 10) < floor) out.action(`app: ${name} (${where}) bundles Electron ${v} (supported: ${floor}+); update it, or ask the vendor`, { fix: FIX.electron(floor), name, have: `Electron ${v}`, want: `${floor}+` });
+    else ok++;
+  };
+  for (const [i, a] of dirs.entries()) {
+    detail(ctx, `${i + 1}/${dirs.length} ${a.name}`);
+    const v = a.main ? LA.electronOf(a.main) : '';
+    if (v) judge(a.name, tilde(a.dir), v);
+    else out.note(`${a.name} (${tilde(a.dir)}): an Electron app whose Electron version couldn't be read${a.main ? ` from ${path.basename(a.main)}` : ' (no program found in it)'}; not checked`);
+  }
+  for (const [i, f] of images.entries()) {
+    detail(ctx, `AppImage ${i + 1}/${images.length} ${path.basename(f)}`);
+    const r = await LA.appImageElectron(ctx, f);
+    if (r.version) judge(path.basename(f), tilde(f), r.version);
+    else if (r.why) out.note(`${path.basename(f)}: AppImage, Electron not checked: ${r.why}`);
+  }
+  if (ok) out.line(`${ok} Electron app(s) within the supported window (${floor}+)`);
+}
 // processes(ctx) — {list: [{pid, cmd, env}], error}: every process but the audit's own, its command line and, where this
 // user may read it, its environment (null when not). ps on macOS, which shows no process environment (checked on macOS
 // 27.2, 2026-11-02); /proc on Linux, since minimal installs often have no ps (the debian:13 and fedora:44 images have
@@ -122,20 +159,8 @@ function fromProc(proc) {
   return { list, error: null };
 }
 
-// SYSTEM_BUNDLE — each Linux family's system CA bundle, the file its TLS libraries read (each checked in its test image,
-// 2026-11-02: Debian 13 and Ubuntu 26.04; Fedora 44; openSUSE Leap 16.0 and Tumbleweed); parity 0.5
-const SYSTEM_BUNDLE = {
-  debian: '/etc/ssl/certs/ca-certificates.crt',
-  rhel: '/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem',
-  suse: '/var/lib/ca-certificates/ca-bundle.pem',
-};
-// systemBundle(ctx) — this machine's system CA bundle: its family's, else the first of the others that exists (Arch, for
-// one, uses Debian's path), else null. ctx.sysroot stands in for / in tests
-function systemBundle(ctx) {
-  const at = p => path.join(ctx.sysroot || '/', p);
-  const tries = [SYSTEM_BUNDLE[ctx.family], ...Object.values(SYSTEM_BUNDLE)].filter(Boolean).map(at);
-  return tries.find(f => { try { return fs.statSync(f).isFile(); } catch { return false; } }) || null;
-}
+// SYSTEM_BUNDLE and systemBundle(ctx): each Linux family's system CA bundle (lib/providers/trust.js, parity 0.5 and 2.1)
+const { SYSTEM_BUNDLE, TOOL: TRUST_TOOL, systemBundle } = require('../../lib/providers/trust.js');
 
 // pythonRoots(ctx) — the Python folders beyond the tools' own that hold packages: on Linux the system's
 // (/usr/lib/python3*, /usr/local/lib/python3*: Debian's dist-packages among them) and pip --user's
@@ -166,7 +191,8 @@ const FIX = {
   pin: 'review the new key, then update the pin in a config-repo PR (the supply-chain runbook)',
   selfUpdate: name => `turn ${name}'s own updater off`,
   processList: 'by hand: let the audit read the process list (ps on macOS, /proc on Linux), then run it again',
-  trustLinux: 'by hand: remove the root from the system trust store (parity 2.1 adds the command)',
+  trustLinux: 'steward sc upgrade (blocks it with the family\'s own tool, through sudo)',
+  trustByHand: 'by hand: remove the root from the system trust store',
 };
 const tomlGet = async (ctx, file, expr) => { const r = (await ctx.run('yq', ['-p', 'toml', '-oy', '-r', expr, file])); return r.status === 0 ? r.stdout.trim() : ''; };
 
@@ -264,8 +290,8 @@ const CHECKS = [
   },
   {
     // Linux's OS updates (parity 1e, D79): a restart, a newer release (a note: a major), the end of free security
-    // support; point releases and kernels are the apt or dnf packages above (Fedora: dnf 1e, D84). zypper brings its own
-    id: 'os-updates', name: 'OS updates', platforms: ['linux'], families: ['debian', 'rhel'],
+    // support; point releases and kernels are the apt, dnf or zypper packages above (Fedora: dnf 1e, D84; openSUSE: zypper 1e)
+    id: 'os-updates', name: 'OS updates', platforms: ['linux'], families: ['debian', 'rhel', 'suse'],
     title: ctx => `OS updates (${(OSU.which(ctx.sysroot || '/') || {}).pretty || 'this release'}): read-only, by hand, as on a Mac`,
     run: (ctx, out) => OSU.check(ctx, out),
   },
@@ -274,9 +300,20 @@ const CHECKS = [
     run: packages('brew-cask'),
   },
   {
-    id: 'apps', name: 'Apps and Electron', platforms: ['macos'],
-    title: ctx => `Apps (bundle version vs Homebrew cask catalog; Electron vs its ${ctx.policy.electron_supported_majors ?? 3} supported majors)`,
+    id: 'flatpak-snap', name: 'Flatpak and Snap', platforms: ['linux'],
+    title: () => 'Flatpak and Snap (report only: they update themselves; each update shown against the wait, never held)',
     async run(ctx, out) {
+      detail(ctx, 'Flatpak and Snap updates');
+      await require('../../lib/flatsnap.js').report(ctx, out, minAge(ctx));
+    },
+  },
+  {
+    id: 'apps', name: 'Apps and Electron', platforms: ['macos', 'linux'],
+    title: ctx => (ctx.platform === 'linux'
+      ? `Apps (Electron vs its ${ctx.policy.electron_supported_majors ?? 3} supported majors: app folders and AppImages; packages are judged above)`
+      : `Apps (bundle version vs Homebrew cask catalog; Electron vs its ${ctx.policy.electron_supported_majors ?? 3} supported majors)`),
+    async run(ctx, out) {
+      if (ctx.platform === 'linux') return linuxApps(ctx, out);
       const min = minAge(ctx), majors = ctx.policy.electron_supported_majors ?? 3;
       const byApp = new Map(); // an app's name -> the casks that install an app of that name
       for (const c of (await brew.api(ctx, 'cask'))) for (const a of c.artifacts || []) for (const app of [].concat((a && a.app) || [])) {
@@ -362,7 +399,8 @@ const CHECKS = [
           } else out.ok(`${r.name} (${r._source}): not in macOS system roots`);
           if (pemHas('/etc/ssl/cert.pem', r.sha256)) out.info(`${r.name}: still in /etc/ssl/cert.pem (Apple-managed; leaves with a macOS update)`);
         } else if (bundle) {
-          if (pemHas(bundle, r.sha256)) out.action(`trust: ${r.name} is in the system bundle ${bundle}; distrust it by hand for now (parity 2.1 adds the family's own command)`, { fix: FIX.trustLinux });
+          // apt's, dnf's and zypper's families: steward sc upgrade blocks it (parity 2.1); any other, by hand for now
+          if (pemHas(bundle, r.sha256)) out.action(TRUST_TOOL[ctx.family] ? `trust: ${r.name} is in the system bundle ${bundle}: steward sc upgrade blocks it (through sudo)` : `trust: ${r.name} is in the system bundle ${bundle}; distrust it by hand (this family's own command isn't in the steward yet)`, { fix: TRUST_TOOL[ctx.family] ? FIX.trustLinux : FIX.trustByHand });
           else out.ok(`${r.name} (${r._source}): not in the system bundle ${bundle}`);
         }
         if (brewPrefix && pemHas(path.join(brewPrefix, 'etc', 'ca-certificates', 'cert.pem'), r.sha256)) out.action(`trust: ${r.name} in Homebrew ca-certificates: brew upgrade ca-certificates`);

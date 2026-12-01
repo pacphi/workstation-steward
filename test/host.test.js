@@ -175,3 +175,25 @@ test('host.js: the engine defaults parse, and an instance\'s [off] shows in the 
   assert.match(report, /1 turned off/);
   assert.match(report, /off +always_current +firefox/);
 });
+
+test('always_current defaults on Linux: each family gets its browser package names, and macOS keeps its cask tokens (parity 2.4)', () => {
+  const H = require('../lib/host.js');
+  const defaults = JSON.parse(require('child_process').execFileSync('yq', ['-p', 'toml', '-o', 'json', '.', require('path').join(__dirname, '..', 'supply-chain', 'host-defaults.toml')], { encoding: 'utf8' }));
+  const names = (platform, family) => H.merge(defaults, {}, platform, family).policy.always_current;
+  assert.deepEqual(names('macos', null), ['google-chrome', 'brave-browser', 'firefox']);
+  const sandboxed = ['org.mozilla.firefox', 'org.chromium.Chromium', 'com.google.Chrome', 'com.brave.Browser', 'brave']; // Flatpak and Snap (parity 2.2)
+  assert.deepEqual(names('linux', 'debian'), ['google-chrome-stable', 'brave-browser', 'firefox', 'firefox-esr', 'chromium', ...sandboxed]);
+  assert.deepEqual(names('linux', 'rhel'), ['google-chrome-stable', 'brave-browser', 'firefox', 'chromium', ...sandboxed]);
+  assert.deepEqual(names('linux', 'suse'), ['google-chrome-stable', 'brave-browser', 'MozillaFirefox', 'chromium', ...sandboxed]);
+  assert.ok(!H.merge(defaults, { off: { always_current: ['firefox'] } }, 'linux', 'rhel').policy.always_current.includes('firefox'), '[off] by name turns it off on Linux too');
+});
+
+test('vendored_node defaults on Linux: Cursor\'s .deb/.rpm path and the cross-platform ones; none of the Mac app paths (parity 2.3)', () => {
+  const H = require('../lib/host.js');
+  const defaults = JSON.parse(require('child_process').execFileSync('yq', ['-p', 'toml', '-o', 'json', '.', require('path').join(__dirname, '..', 'supply-chain', 'host-defaults.toml')], { encoding: 'utf8' }));
+  const linux = H.merge(defaults, {}, 'linux', 'debian').policy.vendored_node;
+  assert.ok(linux.includes('/usr/share/cursor/resources/app/resources/helpers/node'));
+  assert.ok(linux.includes('~/.lmstudio/.internal/utils/node') && linux.some(p => p.includes('codex-runtimes')));
+  assert.ok(!linux.some(p => p.startsWith('/Applications/')), linux.join('\n'));
+  assert.ok(!H.merge(defaults, {}, 'macos', null).policy.vendored_node.some(p => p.startsWith('/usr/share/')));
+});

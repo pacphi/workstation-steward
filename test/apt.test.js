@@ -159,3 +159,27 @@ test('judge: a security-pocket version is taken whatever its age, and says which
   assert.equal(k.verdict, 'hold');
   assert.equal(k.pocket, undefined);
 });
+
+test('plan: a package named in always_current (a browser from its vendor\'s repo, first seen here) is taken at once and says why (parity 2.4)', async () => {
+  const c = ctx('debian', {
+    [`${SNAP}tzdata/`]: { fileinfo: { a: [{ archive_name: 'debian', first_seen: '20261028T080000Z' }] } },
+    [`${SNAP}libc6/`]: { fileinfo: { a: [{ archive_name: 'debian-security', first_seen: '20261102T080000Z' }] } },
+  }, { sources: [A.source], policy: { security_exception: [], always_current: ['mintupdate'] } });
+  c.run = (orig => async (cmd, args = []) => (cmd === 'mise' ? { status: 0, stdout: '{}' } : cmd === 'node' ? { status: 0, stdout: 'ok\t2026.10.21\t2026.10.21\tcurrent\tfalse\n' } : orig(cmd, args)))(c.run);
+  const lines = [];
+  const p = await plan(c, { section: () => {}, line: l => lines.push(l), warn: () => {} });
+  assert.ok(lines.includes('take   mintupdate 6.0.4 -> 6.0.5 (0d old, first seen here; always_current: never held)'), lines.join('\n'));
+  assert.deepEqual(p.packages[0].items.find(i => i.name === 'mintupdate'),
+    { name: 'mintupdate', have: '6.0.4', want: '6.0.5', why: '0d old, first seen here; always_current: never held' });
+});
+
+test('audit: a package named in always_current is an action now, and says always_current (parity 2.4)', async () => {
+  const { audit } = require('../supply-chain/bin/audit.js');
+  const c = ctx('debian', {
+    [`${SNAP}tzdata/`]: { fileinfo: { a: [{ archive_name: 'debian', first_seen: '20261102T080000Z' }] } },
+  }, { policy: { security_exception: [], always_current: ['mintupdate'] } });
+  const out = [];
+  await audit(c, { only: ['apt'], write: s => out.push(s.replace(/\x1b\[[0-9;]*m/g, '')) });
+  assert.ok(out.includes('  ACTION apt: mintupdate 6.0.4 -> 6.0.5 (0d old, first seen here; always_current: never held)'), out.join('\n'));
+  assert.ok(out.some(l => /held +tzdata /.test(l)), 'anything else still waits out the gate');
+});

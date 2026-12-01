@@ -1,6 +1,6 @@
 # Linux and NixOS parity
 
-![Revision 30](https://img.shields.io/badge/Revision-30-green) ![Revised 2026-11-26](https://img.shields.io/badge/Revised-2026--11--26-green)
+![Revision 39](https://img.shields.io/badge/Revision-39-green) ![Revised 2026-12-01](https://img.shields.io/badge/Revised-2026--12--01-green)
 
 The plan and the progress ledger for bringing the steward from macOS to Linux distributions and NixOS. Every PR in
 this work ticks its boxes here and links itself, so this page always says what is done, what is under way and what
@@ -41,11 +41,11 @@ combination we claim.
 | Milestone | What it delivers | Stage | Done |
 | --- | --- | --- | --- |
 | [0. Portable engine](#milestone-0-a-portable-engine) | The engine runs on Linux with Linuxbrew and mise; the Mac's output is unchanged | Done | 9 / 9 |
-| [1. Linux providers](#milestone-1-linux-one-package-manager-at-a-time) | System packages per package manager, gated and reversible | Under way | 1 / 10 |
-| [2. Linux apps and trust](#milestone-2-linux-apps-and-trust-stores) | Flatpak, Snap, AppImage and the Electron window; trust store per family | Not started | 0 / 6 |
+| [1. Linux providers](#milestone-1-linux-one-package-manager-at-a-time) | System packages per package manager, gated and reversible | Under way | 3 / 10 |
+| [2. Linux apps and trust](#milestone-2-linux-apps-and-trust-stores) | Flatpak, Snap, AppImage and the Electron window; trust store per family | Under way | 4 / 6 |
 | [3. NixOS](#milestone-3-nixos) | The flake or channel as a whole, with generations as the way back | Not started | 0 / 6 |
 | [Testing](#testing-the-ci-matrix-and-install-checks) | A CI row and an install-check row for every combination we claim | Under way | 5 / 7 |
-| [The Linux release](#the-linux-release-the-bar) | 0.11.0: Milestone 0, apt, dnf and zypper at full parity | Under way | 1 / 8 |
+| [The Linux release](#the-linux-release-the-bar) | 0.11.0: Milestone 0, apt, dnf and zypper at full parity | Done | 8 / 8 |
 | [Decisions](#decisions) | The choices the work depends on | All made | 12 / 12 |
 
 ## How to use this ledger
@@ -139,18 +139,21 @@ then, release-please's release PR stays open and gathers every change; the owner
 ticked.
 
 - [x] **Milestone 0 done** (0.1 to 0.9; #100).
-- [ ] **apt, dnf and zypper done:** each provider's checklist in [Milestone 1](#milestone-1-linux-one-package-manager-at-a-time).
-- [ ] **Their apps and trust items:** 2.1 for the Debian, Red Hat and SUSE families; 2.2 to 2.4 on their
-  distributions.
-- [ ] **CI green** on the oldest and newest supported release of Debian, Ubuntu, Linux Mint, Fedora, openSUSE Leap
-  and Tumbleweed.
-- [ ] **Install check, worktree mode,** from the release commit on every one of those rows (T.7):
-  `gh workflow run install-check.yml -f ref=<release commit>`.
-- [ ] **End-to-end runs** (`--e2e`) pass for apt, dnf and zypper.
-- [ ] **Say it:** `package.json` `os` adds `linux`, the publish job moves to `ubuntu-latest`, and the README and [`../lifecycle.md`](../lifecycle.md#platforms)
-  say the steward runs on Linux with apt, dnf and zypper.
-- [ ] **Release,** then the install check in npm mode on every row before the release is announced. A failure there is
-  fixed in 0.11.1.
+- [x] **apt, dnf and zypper done:** each provider's checklist in [Milestone 1](#milestone-1-linux-one-package-manager-at-a-time)
+  (apt #101 to #108; dnf #112 to #115; zypper #117 to #119, #126, #129, #130, #139, #140).
+- [x] **Their apps and trust items:** 2.1 for the Debian, Red Hat and SUSE families; 2.2 to 2.4 on their
+  distributions (#142; D100 to D103).
+- [x] **CI green** on the oldest and newest supported release of Debian, Ubuntu, Linux Mint, Fedora, openSUSE Leap
+  and Tumbleweed (Tests on `main` at 1511922, every row; and on the release PR, #85).
+- [x] **Install check, worktree mode,** from the release commit on every one of those rows (T.7):
+  `gh workflow run install-check.yml -f ref=<release commit>` (1511922, the Mac and all twelve rows, run 46714939202).
+- [x] **End-to-end runs** (`--e2e`) pass for apt, dnf and zypper ([the e2e results](#milestone-1-linux-one-package-manager-at-a-time);
+  Tumbleweed x86_64 12 / 12, run 46490221246; Leap 16.1 21 / 21; Tumbleweed ARM 17 / 17).
+- [x] **Say it:** `package.json` `os` adds `linux`, the publish job moves to `ubuntu-latest`, and the README and [`../lifecycle.md`](../lifecycle.md#platforms)
+  say the steward runs on Linux with apt, dnf and zypper (D104).
+- [x] **Release,** then the install check in npm mode on every row before the release is announced. A failure there is
+  fixed in 0.11.1. (0.11.0, 2026-12-01; npm mode on the Mac and all twelve rows, run 46721163027. Its first run failed
+  on the check's own PATH order, fixed in `tools/` by #145, D105, so no 0.11.1 was needed.)
 
 **An urgent fix during the hold** (owner, 2026-11-01). New policy data (an IOC, a distrusted root, an exception) goes
 into the owner's instance `host.toml` first, which needs no release. If code must ship, it goes out as a Mac-only
@@ -571,7 +574,7 @@ zypper's own `--xmlout` answers into the log, and takes up to three packages bac
 keeps (never zypper, libzypp, rpm, glibc, sudo or TLS). The user phase (`drive.js zypper`) checks every plan line
 against the patch zypper itself shows (its `issue-date`, and `category="security"` for one taken at once), then the
 upgrade at a terminal, the rollback with `--oldpackage`, and the hand-off finished by `--resume`. On a Tumbleweed row it
-runs on aarch64 only, as one real move to the live ports snapshot (D92); x86_64 stops with a reason until the snapshot mode's own run is written. The first run (2026-11-13) found two faults in the test, none in the steward:
+runs on aarch64 as one real move to the live ports snapshot (D92), and on x86_64 as the snapshot mode's own run (D99; on a native x86_64 host or the `e2e.yml` workflow, since the amd64 image doesn't build under emulation on Apple silicon): the move to the newest archived snapshot past the gate and back, the image first moved by root to an archived snapshot below it when it can't make that move and come back. The first run (2026-11-13) found two faults in the test, none in the steward:
 openSUSE's `su` sets `XDG_STATE_HOME`, so the steward's receipt was where the test didn't look (the run now unsets the
 XDG folders, and the test follows `XDG_STATE_HOME`), and zypper writes `<license/>` and `<source/>` before a patch's
 `<issue-date time_t=… text=…/>`, so the test stopped reading too soon. Then:
@@ -579,12 +582,26 @@ XDG folders, and the test follows `XDG_STATE_HOME`), and zypper writes `<license
 | Row | Checks | What it showed |
 | --- | --- | --- |
 | Leap 16.0 | 28 / 28 | three security patches taken at once (gzip, pcre2, zchunk); tar 48 days and timezone 35 days old, as zypper's own patch dates say (2026-09-25, 2026-10-08); two `patterns-*` packages in no patch held as first seen; the pinned upgrade, its `--oldpackage` rollback to the exact editions from before, and the hand-off with `--resume`; the system's zypper cache untouched |
+| Leap 16.1 | 21 / 21 | run on the Mac (2026-11-30, main at f0e5775, 54 s): two security patches taken at once (diffutils, libpcre2-8-0: openSUSE-Leap-16.1-82 and -67); the pinned upgrade at a terminal, both builds kept, the `--oldpackage` rollback to the exact editions from before, and the hand-off (exit 4) finished by `--resume`; the system's zypper cache untouched. Its install check passed too (worktree mode at f0e5775). The run doesn't read the OS updates section (D98) |
+| Tumbleweed (aarch64) | 17 / 17 | run on the Mac (Docker on Apple silicon, 2026-11-29, main at e11753a, 3 min 33 s): the whole system moved from snapshot 20261020 to the live ports snapshot 20261125, whose repo was published 2026-11-26T11:03:59Z, so 3 days old and taken at the gate; a declined prompt changed nothing; with no terminal the upgrade handed off (exit 4) and `--resume` finished it (the handed-over `dup` exited 106, repos skipped, the install done); os-release then said 20261125; the receipt listed the 50 packages zypper offered; the new builds kept for the next move, **24,272 KiB for 50 packages** (the size of a whole-snapshot move); a first move has no way back, said for all 50, and the rollback changed nothing. Not exercised: a snapshot younger than the gate being held, and the rollback across two moves |
+| Tumbleweed (x86_64) | 12 / 12 | run on GitHub's x86_64 runner by `e2e.yml` (run 46490221246, 2026-11-30, main at 410f8d6, about 2 min): root first moved the image from 20261125 to archived snapshot 20261124, so the move under test was to 20261125, the newest past the gate (its folder published 2026-11-27T01:00:00Z, 3 days); the plan line matched the archive's list and folder time; a declined prompt changed nothing; with no terminal the upgrade handed off (exit 4) the whole chain (disable the repos, add `history/20261125`, refresh, `dup --from … --allow-downgrade`), which exited 106 (repos skipped, the install done), and `--resume` finished it; os-release then said 20261125; the rollback at a terminal took the same chain back to 20261124 and os-release said so. Both directions proven in one container. Not exercised: a snapshot younger than the gate being held |
+
+**zypper's install-check row (1d):** nothing to build, as dnf's: the install check (D78) already runs on every `matrix.json` row. Run on `main` at e11753a (run 46293723304, 2026-11-29): the Mac and all eleven rows passed, Leap 16.0 in 1 min 8 s and Tumbleweed in 1 min 14 s. Leap 16.1 joins `matrix.json` as the newest row in the same PR (image `opensuse/leap:16.1`, built 2026-11-26, version 16.1.3.85; Leap 16.0 becomes the oldest, its end 2027-10-31 from endoflife.date); its e2e run (21 / 21) and install check passed on the Mac after the merge (2026-11-30). Worktree mode is ticked for zypper; npm mode waits for the release (R-2).
+
+**zypper's OS updates (1e, D98):** as apt's and dnf's (D79, D84), point updates are zypper packages (Leap) or the snapshot move (Tumbleweed), so the audit's read-only "OS updates" section adds what packages don't say, on openSUSE too:
+
+- **A restart:** an action when `zypper needs-rebooting` exits 102; 0 is none (step 0, 2026-11-30: 0 as the user on Leap 16.1 and Tumbleweed); anything else is "not checked".
+- **The end of free security support (Leap):** openSUSE's Lifetime page first, then endoflife.date (`/api/v1/products/opensuse/`, `eolFrom`), the owner's order (2026-11-30). The Lifetime page answers scripts with a bot check (HTTP 403, "openSUSE check"; seen 2026-11-03 and 2026-11-30), so endoflife.date answers today, and the line says so. Leap 16.0 ends 2027-10-31; 16.1 has no entry yet, so its end is unknown, said so, never fine.
+- **A newer release (Leap):** a note when download.opensuse.org's `/distribution/leap/?jsontable` lists a higher version folder whose `repo/` holds `oss/` (16.1's did, 2026-11-25); 42.x and entries without a time are skipped, and folder times are not read as release dates (16.0's and 16.1's both changed on 2026-11-03).
+- **Tumbleweed:** rolling, so the restart only.
+
+Step 0 ran on the Mac (2026-11-30), since the cloud can't reach these hosts; the tests read its copies (`test/osupdates/`). The end-to-end run doesn't check this section on the suse rows yet.
 
 | Provider | Distributions | Gate mode (D-a) | Stage | PR |
 | --- | --- | --- | --- | --- |
 | ✅ apt | Debian, Ubuntu, Linux Mint, LMDE (the Linux release) | per package | Done: 1a read-only (#101, D75); 1b the upgrade with the sudo hand-off (#102, D76); 1c the rows, CI and the real-repo run (#103, D77); 1d its install-check row (#107, D78); 1e OS updates, read-only (#108, D79). npm mode on Linux waits for the release (R-2) | #101, #102, #103, #107, #108 |
 | ✅ dnf | Fedora (the Linux release) | per package | Done: step 0 (2026-11-11); 1a read-only (#112, D81); 1b the upgrade with the sudo hand-off (#113, D82); 1c the real-repo run, both Fedora rows passing (D83, #114); 1d the install-check rows, passing (run 43141398561); 1e OS updates, read-only (#115, D84). npm mode on Linux waits for the release (R-2) | #112, #113, #114, #115 |
-| 🟨 zypper | openSUSE Leap, Tumbleweed (the Linux release) | Leap per package (D-a); Tumbleweed dated snapshot (owner, 2026-11-13) | Under way: step 0 (2026-11-12); 1a read-only on Leap (#117, D85); 1b the upgrade with the sudo hand-off (#118, D86); 1c the real-repo run on Leap 16.0, passing (#119, D87); kept packages for the way back (D88); Tumbleweed in snapshot mode on x86_64 (D90), and on ARM by waiting with kept packages (D91; the list and download proven on the real repo, the whole ARM run not yet) (owner, 2026-11-13) | #117, #118, #119 |
+| ✅ zypper | openSUSE Leap, Tumbleweed (the Linux release) | Leap per package (D-a); Tumbleweed dated snapshot (owner, 2026-11-13) | Done: step 0 (2026-11-12); 1a read-only on Leap (#117, D85); 1b the upgrade with the sudo hand-off (#118, D86); 1c the real-repo run on Leap 16.0, passing (#119, D87); kept packages for the way back (D88); 1d the install-check rows, passing (run 46293723304); 1e OS updates, read-only (D98); Tumbleweed in snapshot mode on x86_64 (D90; the real-archive run passing, 12 / 12, D99), and on ARM by waiting with kept packages (D91; the whole ARM run passing on the real repo, 17 / 17, D92) (owner, 2026-11-13) | #117, #118, #119 |
 | ⬜ Flatpak | any | per package | Not started | |
 | ⬜ Snap | Ubuntu and others | per package | Not started | |
 | ⬜ pacman | Arch | dated snapshot | Not started | |
@@ -597,14 +614,45 @@ XDG folders, and the test follows `XDG_STATE_HOME`), and zypper writes `<license
 
 **Goal:** what the Mac's app, Electron and trust checks do, on Linux.
 
-Stage: Not started.
+Stage: Under way (plan approved by the owner, 2026-12-01: D1 to D6 as recommended; step 0 done the same day).
 
-- [ ] **2.1 Trust store, the denying half, per family:** Debian (`update-ca-certificates`), Red Hat (`update-ca-trust`),
-  SUSE, Arch and Alpine. It needs root, so it goes through D-b's hand-off (sudo at your terminal, else handed over). First test cases: the
-  Fedora 44 and Tumbleweed images, which still trust `emSign ECC Root CA - G3` (found by 0.5).
-- [ ] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt`.
-- [ ] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults.
-- [ ] **2.4 Browsers kept current on Linux:** Linux names in the engine's `always_current` defaults.
+- [x] **2.1 Trust store, the denying half, per family** (D101): Debian, Red Hat and SUSE, through D-b's hand-off (sudo
+  at your terminal, else handed over and finished by `--resume`). `steward sc upgrade` blocks each distrusted root the
+  system bundle still holds with the family's own tool, checks the bundle again, and `steward sc rollback <receipt>`
+  unblocks it. Step 0 (2026-12-01, the pinned images): Debian and Ubuntu (images without ca-certificates until it is
+  installed) take a `!` on the root's line in `/etc/ca-certificates.conf` and `update-ca-certificates --fresh`; Fedora
+  a copy in `/etc/pki/ca-trust/source/blocklist/` and `update-ca-trust extract`; openSUSE a copy in
+  `/etc/pki/trust/blocklist/` (Leap 16.0 also has `blacklist/`) and `update-ca-certificates`. Each blocked and undone
+  cleanly by hand there first. `emSign ECC Root CA - G3` is now in the Tumbleweed image only, so `--e2e --trust`
+  blocks a stand-in root (the bundle's first) on the others. **`--e2e --trust` passed 10 / 10 on Debian 13, Ubuntu 26.04,
+  Fedora 44, Leap 16.0 and Tumbleweed** (GitHub's x86_64 runner, `e2e.yml` run 46561010021, 2026-12-01): the plan's take
+  line, the audit's action, the hand-off (exit 4), the handed-over line run as you would, the root gone from the bundle,
+  `--resume` done, the audit clean, and the way back with the root in the bundle again. The first run (46559910526)
+  found the handed-over line unquoted: Debian's `sed` expression held a `|` and exited 126; the line is now shell-quoted.
+  Arch and Alpine come with their own releases (owner's D5).
+- [x] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt` (D102, D103).
+  `steward sc audit`'s apps check runs on Linux, read-only: Electron app folders in `/opt`, `/usr/share`, `/usr/lib`,
+  `/usr/lib64`, `~/.local/share`, inside snaps (`/snap/<name>/current`) and Flatpak apps (an app's `files/`), and
+  AppImages in `~/Applications`, `~/.local/bin`, `~/bin` and `/opt`, each judged by the Electron its program carries
+  against the Mac's supported window. An AppImage is read with `unsquashfs`, never run (owner's D3); without it, it is
+  said "not checked" with the package to install (`squashfs-tools`, openSUSE `squashfs`). A new `flatpak-snap` check
+  reports each waiting Flatpak update and snap refresh with its publish date against the wait, never takes or holds one
+  (owner's D2), says a browser's at once, and names snapd's own timer. Step 0 and the end-to-end run were on GitHub's
+  Ubuntu 26.04 runner, which has snapd (owner's D6): **`e2e.yml` with `apps` passed 9 / 9** (run 46564044188, 2026-12-01)
+  with node's snap waiting on a refresh, Obsidian's Flatpak one commit behind, Signal's snap (Electron 45.4.1),
+  Obsidian's Flatpak (Electron 43.8.4) and its AppImage read with `unsquashfs`, and the audit changing nothing.
+- [x] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults. Step 0 (2026-12-01) installed
+  Cursor 3.32.24's own .deb and .rpm in the Ubuntu 26.04 and Fedora 44 images: both put Node v24.22.1 at
+  `/usr/share/cursor/resources/app/resources/helpers/node`, now a Linux default. Cursor's and LM Studio's AppImages
+  unpack only while running, so they have no path to list; ChatGPT has no Linux app. The Codex and LM Studio paths
+  under your home, and the Cursor Agent folder, already held on Linux. A curated list only (owner's D4, 2026-12-01).
+- [x] **2.4 Browsers kept current on Linux:** Linux names in the engine's `always_current` defaults (D100): apt, dnf and
+  zypper take a browser package at once, never held, and its dependencies still wait out the gate. Names from step 0
+  (2026-12-01, the pinned images): Debian `firefox-esr` and `chromium`; Ubuntu's `firefox` and `chromium-browser` are
+  snap transitional packages (the snap is the browser, which 2.2's Snap part reads); Fedora `firefox` and `chromium`;
+  openSUSE `MozillaFirefox` and `chromium`; the vendors' repos `google-chrome-stable` (Google: x86_64 only),
+  `brave-browser` and Mozilla's `firefox`. A [[hold]] of yours still wins. Tumbleweed moves as a whole snapshot, so a
+  browser can't skip ahead alone there.
 - [ ] **2.5 Indicators of compromise:** Linux locations added to the engine's defaults as advisories name them.
 - [ ] **2.6 An optional endpoint source, later** (owner, 2026-11-02): for what `ps` can't see on macOS (process
   environments), an opt-in source such as osquery, installed and gated like any other tool. Nothing built yet.
@@ -689,6 +737,17 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-12-01 | 41 | 0.11.0 released, the first for Linux (npm 2026-12-01 18:50 UTC, provenance commit 1ce86e4 = the tag): CI green on every row and the worktree install check from the release commit (1511922, run 46714939202) ticked; the install check in npm mode passed on the Mac and all twelve rows (run 46721163027), after #145 (D105) fixed the check's own PATH order, which had failed every row in run 46719551532; the explainer brought up to date | |
+| 2026-12-01 | 40 | The Linux release's "say it" (D104): `package.json` `os` names `linux`, publish runs on `ubuntu-latest`, the README and `lifecycle.md` say Linux with apt, dnf and zypper; the bar ticks the boxes already proven (apt, dnf and zypper; their apps and trust items; the e2e runs), and "Where we are" catches up | |
+| 2026-12-01 | 39 | 2.2 done (D103): Flatpak and Snap reported against the wait, never held; Electron read inside snaps and Flatpak apps; `e2e.yml` with `apps` 9 / 9 on GitHub's runner (run 46564044188). Milestone 2's 2.1 to 2.4 are done for the Debian, Red Hat and SUSE families | |
+| 2026-12-01 | 38 | 2.2's first part (D102): the apps check on Linux, Electron app folders and AppImages judged against the supported window, AppImages read with `unsquashfs`, never run | |
+| 2026-12-01 | 37 | 2.1 done (D101; `--e2e --trust` 10 / 10 on five rows, run 46561010021): distrusted roots blocked with each family's own tool through the sudo hand-off, with a way back; `--e2e --trust` | |
+| 2026-12-01 | 36 | Milestone 2 under way (owner's plan, D1 to D6); 2.3 done (Cursor's Linux path); 2.4 done (D100): browser packages never held on apt, dnf and zypper | |
+| 2026-11-30 | 35 | zypper: Tumbleweed x86_64's real-archive run on GitHub's runner (run 46490221246), 12 / 12: the move to 20261125 past the gate and the rollback to 20261124; every zypper e2e row now passes | |
+| 2026-11-30 | 34 | zypper: `--e2e` for Tumbleweed on x86_64 (D99): the snapshot mode's own run, written; the plan against the archive's list and folder times, a declined prompt, the hand-off with `--resume`, and the rollback at a terminal by the chain back. It needs native x86_64, so `.github/workflows/e2e.yml` runs it on GitHub's runner, by hand | |
+| 2026-11-30 | 33 | zypper: Leap 16.1's real-repo run on the Mac, 21 / 21, and its install check; both Leap rows now pass `--e2e` | |
+| 2026-11-30 | 32 | zypper 1e (D98): the OS updates section on openSUSE: `zypper needs-rebooting` for the restart; Leap's end from the Lifetime page, else endoflife.date (the page answers scripts with a bot check); a newer Leap from download.opensuse.org's release folders once its `repo/oss/` is there; Tumbleweed the restart only | |
+| 2026-11-29 | 31 | zypper: the Tumbleweed aarch64 `--e2e` run on the Mac, 17 / 17 (D92): one real move 20261020 to 20261125, the hand-off with `--resume`, the receipt and the kept copies (24,272 KiB for 50 packages); the install check on `main` at e11753a passed on the Mac and all eleven rows, Leap 16.0 and Tumbleweed included (run 46293723304), so zypper 1d is done for the current rows; Leap 16.1 joins `matrix.json` as the newest row, Leap 16.0 the oldest (end 2027-10-31, endoflife.date) | |
 | 2026-11-26 | 30 | zypper: `--e2e` for Tumbleweed on aarch64 (D92): one real move of the whole system to the live ports snapshot, with the plan checked against the repo's own `media.1/products`, `repomd.xml` and `list-updates`; the gate, a declined prompt, the hand-off with `--resume`, the receipt and the kept copies. A first move has no way back, so the ARM rollback stays unproven until two moves in a row. Not run yet (needs the Mac's arm64 Docker) | |
 | 2026-11-25 | 29 | zypper: Tumbleweed on ARM (D91): the live ports repo's snapshot, dated by the repo's own publish time and taken once the gate's days old; one plan line, a per-package receipt, kept copies as the way back. The package list comes from `list-updates` (`dup --dry-run` needs root); `list-updates` and `zypper download` were proven as a normal user against the real ARM repo (Mac, 2026-11-26, 55 packages from a snapshot-20261020 image); the whole upgrade, rollback and hand-off on ARM is not run yet | |
 | 2026-11-20 | 28 | zypper: Tumbleweed snapshot mode on x86_64 (D90): the whole system moves to the newest archived snapshot past the gate, dated by its folder's publish time; the way back is the snapshot before. ARM and the real-repo run are next | |

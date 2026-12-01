@@ -159,7 +159,11 @@ async function audit(ctx, o = {}) {
 }
 
 // nextLine(platform) — what the plain Summary says to do next: the plan, and what stays manual here (parity 0.7)
-const nextLine = platform => `  Next: steward sc plan (Homebrew, mise and declared updaters); ${platform === 'macos' ? 'apps, App Store, macOS and trust are' : 'apps and trust are'} manual.`;
+// On Linux the plan also takes the system's packages and blocks distrusted roots (parity 2.1); apps, Flatpak and Snap stay
+// yours (parity 2.2, owner's D2)
+const nextLine = platform => (platform === 'macos'
+  ? '  Next: steward sc plan (Homebrew, mise and declared updaters); apps, App Store, macOS and trust are manual.'
+  : '  Next: steward sc plan (Homebrew, mise, declared updaters, the system\'s packages and its trust store); apps, Flatpak and Snap are manual.');
 
 module.exports = { audit, context, run, localDay, nextLine };
 

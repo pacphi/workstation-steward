@@ -16,7 +16,7 @@ const MATRIX = path.join(REPO, 'test', 'containers', 'matrix.json');
 test('matrix.json: the oldest and newest of each distribution the Linux release needs (parity 1c, D-c), each pinned by tag and digest', () => {
   const m = L.loadMatrix(MATRIX);
   assert.deepEqual(L.validate(m), []);
-  assert.deepEqual(m.rows.map(r => r.id), ['debian-12', 'debian-13', 'ubuntu-22.04', 'ubuntu-26.04', 'mint-21.3', 'mint-22.3', 'lmde-7', 'fedora-44', 'fedora-45', 'leap-16.0', 'tumbleweed']);
+  assert.deepEqual(m.rows.map(r => r.id), ['debian-12', 'debian-13', 'ubuntu-22.04', 'ubuntu-26.04', 'mint-21.3', 'mint-22.3', 'lmde-7', 'fedora-44', 'fedora-45', 'leap-16.0', 'leap-16.1', 'tumbleweed']);
   for (const r of m.rows) {
     assert.ok(FAMILIES.includes(r.family), `${r.id}: family`);
     assert.match(r.image, /^[a-z0-9./-]+(:[\w.-]+)?@sha256:[0-9a-f]{64}$/, `${r.id}: image names a digest`);
@@ -142,6 +142,19 @@ test('e2e: apt\'s, dnf\'s and zypper\'s families run it; the others say it comes
   assert.ok(L.e2eArgs({ tag: 't', name: 'n', checkout: '/c', family: 'suse' }).includes('/src/test/containers/e2e/zypper.sh'));
 });
 
+test('e2e --trust: the trust store\'s run (parity 2.1) on apt\'s, dnf\'s and zypper\'s families; only with --e2e', () => {
+  for (const family of ['debian', 'rhel', 'suse']) {
+    assert.equal(L.e2eRefusal({ id: 'x', family }, true), null);
+    assert.ok(L.e2eArgs({ tag: 't', name: 'n', checkout: '/c', family, trust: true }).includes('/src/test/containers/e2e/trust.sh'), family);
+  }
+  assert.match(L.e2eRefusal({ id: 'arch', family: 'arch' }, true), /arch: --e2e --trust comes with/);
+  assert.equal(L.parseArgs(['fedora-44', '--e2e', '--trust']).trust, true);
+  assert.throws(() => L.parseArgs(['fedora-44', '--trust']), /--trust goes with --e2e/);
+  const sh = fs.readFileSync(path.join(REPO, 'test', 'containers', 'e2e', 'trust.sh'), 'utf8');
+  assert.match(sh, /NOPASSWD: %s/, 'sudo allowed only the block\'s own commands');
+  assert.match(sh, /drive\.js trust \$\{family\}/);
+});
+
 test('e2eArgs: network on, writable, started as root (for sudo and the seed), the checkout read-only, labelled, removed after', () => {
   const a = L.e2eArgs({ tag: 'steward-test/debian-13:abc', name: 'steward-e2e-debian-13-1', checkout: '/src/ws', x64: true });
   const has = (...xs) => { const i = a.indexOf(xs[0]); return i >= 0 && xs.every((x, k) => a[i + k] === x); };
@@ -186,17 +199,31 @@ test('drive: which zypper e2e runs follows the os and the cpu: Leap, Tumbleweed 
   assert.equal(D.zypperKind('opensuse-leap', 'aarch64'), 'leap');
   assert.equal(D.zypperKind('opensuse-leap', 'x86_64'), 'leap');
   assert.equal(D.zypperKind('opensuse-tumbleweed', 'aarch64'), 'tumbleweed-arm');
-  assert.equal(D.zypperKind('opensuse-tumbleweed', 'x86_64'), null);
+  assert.equal(D.zypperKind('opensuse-tumbleweed', 'x86_64'), 'tumbleweed', 'the snapshot mode\'s own run (D90)');
   assert.equal(D.zypperKind('debian', 'aarch64'), null);
 });
 
-test('zypper.sh: Tumbleweed runs on aarch64 and hands over to drive.js tumbleweed-arm; x86_64 stops with a reason (zypper ARM e2e)', () => {
+test('zypper.sh: Tumbleweed runs on aarch64 (drive.js tumbleweed-arm) and on x86_64 (drive.js tumbleweed, seeded from the archive)', () => {
   const sh = fs.readFileSync(path.join(REPO, 'test', 'containers', 'e2e', 'zypper.sh'), 'utf8');
   assert.match(sh, /uname -m/);
   assert.match(sh, /aarch64/);
   assert.match(sh, /drive\.js zypper tumbleweed-arm/);
-  assert.match(sh, /snapshot mode/, 'x86_64 says its end-to-end run is the snapshot mode\'s');
-  assert.doesNotMatch(sh, /comes with its snapshot mode"\s*>&2;\s*exit 2\s*;;\s*\n\s*\*\)/, 'the old blanket refusal is gone');
+  assert.match(sh, /drive\.js zypper tumbleweed"/, 'x86_64 runs the snapshot mode\'s own run');
+  assert.match(sh, /drive\.js tw-seed/, 'root asks drive.js which archived snapshot to start from');
+  assert.doesNotMatch(sh, /end-to-end run is not written yet/, 'the x86_64 refusal is gone');
+});
+
+test('twSeed: the move is to the newest archived snapshot past the gate; root first moves an image that is already there, or not in the archive, to the one before', () => {
+  const D = require('./containers/e2e/drive.js');
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const names = ['20261128', '20261125', '20261123', '20261120', '20261118'];
+  const times = { 20261128: '2026-11-29T20:00:00Z', 20261125: '2026-11-26T23:00:00Z', 20261123: '2026-11-24T04:00:00Z', 20261120: '2026-11-21T23:00:00Z', 20261118: '2026-11-19T23:00:00Z' };
+  assert.deepEqual(D.twSeed(names, times, '20261120', now, 3), { want: '20261125', from: '' }, 'an older image in the archive moves as it is');
+  assert.deepEqual(D.twSeed(names, times, '20261125', now, 3), { want: '20261125', from: '20261123' }, 'already at the newest past the gate: back one first');
+  assert.deepEqual(D.twSeed(names, times, '20261128', now, 3), { want: '20261125', from: '20261123' }, 'newer than the gate allows: back below it');
+  assert.deepEqual(D.twSeed(names, times, '20261101', now, 3), { want: '20261125', from: '20261123' }, 'not in the archive: no way back to it, so start from one that is');
+  assert.equal(D.twSeed(['20261128'], { 20261128: times[20261128] }, '20261101', now, 3), null, 'nothing past the gate with one before it');
+  assert.equal(D.twSeed([], {}, '20261120', now, 3), null, 'the archive unreadable');
 });
 
 test('drive: planLines reads apt\'s security pocket and dnf\'s security advisory alike (dnf 1c)', () => {
