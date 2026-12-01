@@ -300,6 +300,14 @@ const CHECKS = [
     run: packages('brew-cask'),
   },
   {
+    id: 'flatpak-snap', name: 'Flatpak and Snap', platforms: ['linux'],
+    title: () => 'Flatpak and Snap (report only: they update themselves; each update shown against the wait, never held)',
+    async run(ctx, out) {
+      detail(ctx, 'Flatpak and Snap updates');
+      await require('../../lib/flatsnap.js').report(ctx, out, minAge(ctx));
+    },
+  },
+  {
     id: 'apps', name: 'Apps and Electron', platforms: ['macos', 'linux'],
     title: ctx => (ctx.platform === 'linux'
       ? `Apps (Electron vs its ${ctx.policy.electron_supported_majors ?? 3} supported majors: app folders and AppImages; packages are judged above)`

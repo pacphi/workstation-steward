@@ -44,6 +44,13 @@ always_current = [
   { name = "firefox-esr", platforms = ["linux"], families = ["debian"] },
   { name = "MozillaFirefox", platforms = ["linux"], families = ["suse"] },
   { name = "chromium", platforms = ["linux"], families = ["debian", "rhel", "suse"] },
+  # Flatpak's and Snap's browsers (parity 2.2, D103): the audit reports their updates (it never takes or holds them), and
+  # says a browser's at once. Flathub's IDs; the snaps' names are firefox and chromium (above) and brave
+  { name = "org.mozilla.firefox", platforms = ["linux"] },
+  { name = "org.chromium.Chromium", platforms = ["linux"] },
+  { name = "com.google.Chrome", platforms = ["linux"] },
+  { name = "com.brave.Browser", platforms = ["linux"] },
+  { name = "brave", platforms = ["linux"] },
 ]
 
 # Electron supports its newest majors and drops the rest from security fixes (electronjs.org/docs/latest/tutorial/

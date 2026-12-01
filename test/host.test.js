@@ -181,9 +181,10 @@ test('always_current defaults on Linux: each family gets its browser package nam
   const defaults = JSON.parse(require('child_process').execFileSync('yq', ['-p', 'toml', '-o', 'json', '.', require('path').join(__dirname, '..', 'supply-chain', 'host-defaults.toml')], { encoding: 'utf8' }));
   const names = (platform, family) => H.merge(defaults, {}, platform, family).policy.always_current;
   assert.deepEqual(names('macos', null), ['google-chrome', 'brave-browser', 'firefox']);
-  assert.deepEqual(names('linux', 'debian'), ['google-chrome-stable', 'brave-browser', 'firefox', 'firefox-esr', 'chromium']);
-  assert.deepEqual(names('linux', 'rhel'), ['google-chrome-stable', 'brave-browser', 'firefox', 'chromium']);
-  assert.deepEqual(names('linux', 'suse'), ['google-chrome-stable', 'brave-browser', 'MozillaFirefox', 'chromium']);
+  const sandboxed = ['org.mozilla.firefox', 'org.chromium.Chromium', 'com.google.Chrome', 'com.brave.Browser', 'brave']; // Flatpak and Snap (parity 2.2)
+  assert.deepEqual(names('linux', 'debian'), ['google-chrome-stable', 'brave-browser', 'firefox', 'firefox-esr', 'chromium', ...sandboxed]);
+  assert.deepEqual(names('linux', 'rhel'), ['google-chrome-stable', 'brave-browser', 'firefox', 'chromium', ...sandboxed]);
+  assert.deepEqual(names('linux', 'suse'), ['google-chrome-stable', 'brave-browser', 'MozillaFirefox', 'chromium', ...sandboxed]);
   assert.ok(!H.merge(defaults, { off: { always_current: ['firefox'] } }, 'linux', 'rhel').policy.always_current.includes('firefox'), '[off] by name turns it off on Linux too');
 });
 
