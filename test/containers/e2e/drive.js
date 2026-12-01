@@ -14,6 +14,7 @@
 // It prints node --test's summary lines (ℹ tests/pass/fail), which tools/linux-test.js reads. Engine tooling.
 // Usage: drive.js apt <distro> | drive.js dnf fedora | drive.js zypper leap|tumbleweed|tumbleweed-arm     (in /work/src, a copy of the checkout)
 //        drive.js tw-seed    (as root, zypper.sh: the archived snapshot to start the x86_64 Tumbleweed run from, or nothing)
+//        drive.js trust <family>    (trust.sh, parity 2.1)      drive.js trust-seed <family>    (as root, trust.sh: the root under test)
 const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
@@ -539,6 +540,77 @@ async function tumbleweedX86() {
   return results;
 }
 
+// trustSeedMain(family) — for trust.sh, as root: a [[distrusted_root]] for host.toml when the engine's own distrusted roots
+// aren't in this image's bundle (Debian, Ubuntu, Fedora 44 and Leap 16.0 at step 0, 2026-12-01): the bundle's first root,
+// named as a stand-in; nothing when one of the engine's is there (Tumbleweed's emSign ECC Root CA - G3)
+function trustSeedMain(family) {
+  const T = require('../../../lib/providers/trust.js');
+  const { X509Certificate } = require('crypto');
+  const bundle = T.systemBundle({ family });
+  if (!bundle) { console.error(`ERROR trust-seed: no system bundle for ${family}`); process.exitCode = 1; return; }
+  const defaults = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'supply-chain', 'host-defaults.toml'), 'utf8');
+  const shipped = [...defaults.matchAll(/sha256 = "([0-9A-Fa-f]{64})"/g)].map(m => m[1]);
+  const hit = shipped.find(sha => T.pemHas(bundle, sha));
+  if (hit) { console.error(`trust-seed: the engine's own distrusted root ${hit} is in ${bundle}; no stand-in`); return; }
+  const first = T.pems(bundle)[0];
+  const c = new X509Certificate(first);
+  const cn = (c.subject.match(/CN=([^\n]+)/) || [])[1] || 'first root';
+  console.error(`trust-seed: none of the engine's distrusted roots is in ${bundle}; the stand-in is its first root, ${cn}`);
+  console.log(`\n[[distrusted_root]]\nname = "e2e stand-in: ${cn.replace(/"/g, '')}"\nsha256 = "${c.fingerprint256.replace(/:/g, '')}"\nreason = "e2e stand-in"\nsource = "test/containers/e2e/trust.sh"\nsince = "${new Date().toISOString().slice(0, 10)}"`);
+}
+
+// trust(family) — the trust store's block of a distrusted root (parity 2.1, D101), against the image's real bundle and
+// the family's own tool, as the steward user with sudo allowed only the block's commands (trust.sh):
+//   1. `sc plan` takes it at once, naming distrusted_root; `sc audit` calls it an action, pointing at sc upgrade
+//   2. with no terminal the block is handed over (exit 4, the receipt waiting on you); the handed-over line run as you
+//      would; --resume reads the bundle again and finishes the receipt (done); the root is gone from the bundle, and the
+//      audit now says it is not there
+//   3. the way back at a terminal (sudo, no password here): the root is back in the bundle
+// The block and its way back run through lib/roothandoff.js, as `sc upgrade` and `sc rollback` do, for the trust source
+// alone, so the image's own pending package updates don't join the run.
+async function trust(family) {
+  const results = [];
+  const check = (ok, what) => { results.push(ok); console.log(`\ne2e ${ok ? 'PASS' : 'FAIL'}: ${what}`); return ok; };
+  const steward = 'node bin/steward.js';
+  const T = require('../../../lib/providers/trust.js');
+  const RH = require('../../../lib/roothandoff.js');
+  const ctx = require('../../../supply-chain/bin/audit.js').context();
+  const bundle = T.systemBundle(ctx);
+  const roots = ctx.policy.distrusted_root.filter(r => bundle && T.pemHas(bundle, r.sha256));
+  if (!check(ctx.family === family && roots.length >= 1, `family ${ctx.family}; ${roots.length} distrusted root(s) in ${bundle}: ${roots.map(r => r.name).join(', ')}`)) return results;
+  const r0 = roots[0];
+
+  // 1. the plan and the audit
+  const plan = sh(`DRY_RUN=1 ${steward} sc plan --plain`);
+  const take = new RegExp(`^\\s*take\\s+${r0.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} trusted -> distrusted \\(distrusted_root: `, 'm');
+  check(plan.code === 0 && take.test(plan.out), `sc plan takes ${r0.name} at once, naming distrusted_root`);
+  const audit = sh(`${steward} sc audit`);
+  check(audit.out.includes(`trust: ${r0.name} is in the system bundle ${bundle}: steward sc upgrade blocks it`), 'sc audit: an action, pointing at sc upgrade');
+
+  // 2. handed over, run as you would, then --resume
+  const items = await T.source.outdated(ctx);
+  const said = [];
+  const code = await RH.upgrade(ctx, T.source, items, { tty: false, print: l => { said.push(l); console.log(l); } });
+  check(code === 4, `no terminal: handed over (exit ${code}; 4 is waiting on you)`);
+  const line = (said.find(l => /^\s+sudo /.test(l)) || '').trim();
+  const rebuild = { debian: 'sudo update-ca-certificates --fresh', rhel: 'sudo update-ca-trust extract', suse: 'sudo update-ca-certificates' }[family];
+  if (!check(line.endsWith(rebuild), `the handed-over line ends with the family's own rebuild: ${line || 'not found'}`)) return results;
+  const ran = sh(line);
+  check(ran.code === 0, `the handed-over line, run as you would, exited ${ran.code}`);
+  check(!T.pemHas(bundle, r0.sha256), `${r0.name} is gone from ${bundle}`);
+  const res = await RH.resume(ctx, { print: l => console.log(l), source: T.source });
+  const rp = receipts().filter(x => x.r.source === 'trust').pop();
+  check(res === 0 && Boolean(rp && rp.r.outcome === 'done'), `--resume exited ${res}; the receipt says ${rp ? rp.r.outcome : 'none'}`);
+  const after = sh(`${steward} sc audit`);
+  check(after.out.includes(`not in the system bundle ${bundle}`) && !after.out.includes(`trust: ${r0.name} is in the system bundle`), 'sc audit: not in the system bundle any more');
+
+  // 3. the way back at a terminal
+  if (!rp) return results;
+  const back = await RH.rollback(ctx, T.source, rp.p, { tty: true, print: l => console.log(l), ask: async () => true });
+  check(back === 0 && T.pemHas(bundle, r0.sha256), `the way back exited ${back}; ${r0.name} is in the bundle again`);
+  return results;
+}
+
 // twSeedMain() — for zypper.sh, as root: print the snapshot to move the image to first, or nothing; exit 1 when no run can be made
 async function twSeedMain() {
   const { parseList, parseTable } = require('../../../lib/providers/tumbleweed.js');
@@ -552,7 +624,7 @@ module.exports = { responder, planLines, patchIssued, armLive, updateEntries, zy
 
 if (require.main === module) {
   const [kind, distro] = process.argv.slice(2);
-  (kind === 'tw-seed' ? twSeedMain().then(() => null) : kind === 'apt' ? apt(distro) : kind === 'dnf' ? dnf() : kind === 'zypper' ? (distro === 'tumbleweed-arm' ? tumbleweedArm() : distro === 'tumbleweed' ? tumbleweedX86() : zypper()) : Promise.reject(new Error(`no e2e for ${kind}`))).then(results => {
+  (kind === 'tw-seed' ? twSeedMain().then(() => null) : kind === 'trust-seed' ? Promise.resolve(trustSeedMain(distro)).then(() => null) : kind === 'trust' ? trust(distro) : kind === 'apt' ? apt(distro) : kind === 'dnf' ? dnf() : kind === 'zypper' ? (distro === 'tumbleweed-arm' ? tumbleweedArm() : distro === 'tumbleweed' ? tumbleweedX86() : zypper()) : Promise.reject(new Error(`no e2e for ${kind}`))).then(results => {
     if (results === null) return; // tw-seed prints only its answer
     const pass = results.filter(Boolean).length;
     console.log(`\nℹ tests ${results.length}\nℹ pass ${pass}\nℹ fail ${results.length - pass}`);

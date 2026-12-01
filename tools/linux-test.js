@@ -127,14 +127,16 @@ const runArgs = ({ tag, name, checkout, x64 = false, emulated: emu = false }) =>
 
 // e2eRefusal(row) — null when --e2e runs for the row's family, else why not: each Linux provider brings its own (parity 1c: apt; dnf 1c: dnf; zypper 1c: Leap)
 const E2E = { debian: 'apt.sh', rhel: 'dnf.sh', suse: 'zypper.sh' };
+// E2E_TRUST — `--e2e --trust`: the trust store's block of a distrusted root, for the families whose tool the steward runs (parity 2.1)
+const E2E_TRUST = { debian: 'trust.sh', rhel: 'trust.sh', suse: 'trust.sh' };
 // IC_CLAUDE_CODE — the Claude Code version a local install check uses when CLAUDE_CODE isn't set: the workflow's default
 const IC_CLAUDE_CODE = (fs.readFileSync(path.join(REPO, '.github', 'workflows', 'install-check.yml'), 'utf8').match(/claude_code:[\s\S]*?default: '([\d.]+)'/) || [])[1] || '';
-const e2eRefusal = row => (E2E[row.family] ? null : `${row.id}: --e2e comes with the ${row.family} family's provider (docs/platforms/parity.md)`);
+const e2eRefusal = (row, trust = false) => ((trust ? E2E_TRUST : E2E)[row.family] ? null : `${row.id}: --e2e${trust ? ' --trust' : ''} comes with the ${row.family} family's provider (docs/platforms/parity.md)`);
 
 // e2eArgs({tag, name, checkout, x64, family}) — `docker run` for an end-to-end run: the real repos (network on), writable, started
 // as root for sudo and the seed, then the script drops to the steward user; the checkout read-only, labelled, removed after
-const e2eArgs = ({ tag, name, checkout, x64 = false, family = 'debian' }) => ['run', '--rm', '--name', name, '--label', `${LABEL}=1`, ...(x64 ? ['--platform', 'linux/amd64'] : []),
-  '--user', 'root', '-v', `${checkout}:/src:ro`, '-e', 'NO_PROGRESS=1', '-e', 'NO_COLOR=1', tag, 'bash', `/src/test/containers/e2e/${E2E[family]}`];
+const e2eArgs = ({ tag, name, checkout, x64 = false, family = 'debian', trust = false }) => ['run', '--rm', '--name', name, '--label', `${LABEL}=1`, ...(x64 ? ['--platform', 'linux/amd64'] : []),
+  '--user', 'root', '-v', `${checkout}:/src:ro`, '-e', 'NO_PROGRESS=1', '-e', 'NO_COLOR=1', tag, 'bash', `/src/test/containers/e2e/${(trust ? E2E_TRUST : E2E)[family]}`];
 
 // the install check's own inputs (tools/install-check.sh), the only variables that go into its container
 const IC_PASS = ['IC_VERSION', 'IC_REF', 'CLAUDE_CODE', 'RELEASE_AGE_DAYS'];
@@ -155,9 +157,10 @@ const icPassed = (out, status) => status === 0 && /^install check: passed$/m.tes
 // icSummary(out) — the script's results, its SUMMARY lines, for the job summary
 const icSummary = out => String(out).split('\n').map(l => l.match(/^SUMMARY (.*)$/)).filter(Boolean).map(m => m[1]);
 
-// parseArgs(argv) — `run`'s arguments: rows, --x64, --keep, and one of --e2e and --install-check (with --ref <commit>)
+// parseArgs(argv) — `run`'s arguments: rows, --x64, --keep, and one of --e2e (with --trust: the trust store's run) and
+// --install-check (with --ref <commit>)
 function parseArgs(argv) {
-  const o = { want: [], x64: false, keep: false, e2e: false, installCheck: false, ref: '' };
+  const o = { want: [], x64: false, keep: false, e2e: false, trust: false, installCheck: false, ref: '' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--ref') {
@@ -166,10 +169,12 @@ function parseArgs(argv) {
     } else if (a === '--x64') o.x64 = true;
     else if (a === '--keep') o.keep = true;
     else if (a === '--e2e') o.e2e = true;
+    else if (a === '--trust') o.trust = true;
     else if (a === '--install-check') o.installCheck = true;
     else if (!a.startsWith('--')) o.want.push(a);
   }
   if (o.e2e && o.installCheck) throw new Error('use one of --e2e and --install-check');
+  if (o.trust && !o.e2e) throw new Error('--trust goes with --e2e');
   return o;
 }
 
@@ -267,11 +272,11 @@ async function run(argv) {
   if ((await docker(['info', '--format', '{{.ServerVersion}}'])).status !== 0) { console.error('ERROR docker is not running (OrbStack or Docker Desktop)'); return 1; }
   let args;
   try { args = parseArgs(argv); } catch (e) { console.error(`ERROR ${e.message}`); return 2; }
-  const { want, keep, e2e, installCheck, ref } = args, hostX64 = args.x64 || process.arch === 'x64';
+  const { want, keep, e2e, trust, installCheck, ref } = args, hostX64 = args.x64 || process.arch === 'x64';
   const { rows, unknown } = select(m.rows, want);
   if (unknown.length || !rows.length) { console.error(`ERROR no such row: ${unknown.join(', ') || want.join(', ')} (rows: ${m.rows.map(r => r.id).join(', ')}; or a distribution: ${[...new Set(m.rows.map(r => r.distro))].join(', ')})`); return 2; }
   if (e2e) {
-    const no = rows.map(e2eRefusal).filter(Boolean);
+    const no = rows.map(r => e2eRefusal(r, trust)).filter(Boolean);
     if (no.length) { for (const n of no) console.error(`ERROR ${n}`); return 2; }
   }
   for (const n of notes(rows, new Date().toISOString().slice(0, 10), pinDates(rows))) console.log(n);
@@ -291,7 +296,7 @@ async function run(argv) {
   const results = [];
   for (const row of rows) {
     const x64 = rowX64(row, hostX64);
-    const kind = e2e ? 'e2e' : installCheck ? 'ic' : 'test';
+    const kind = e2e ? (trust ? 'e2e-trust' : 'e2e') : installCheck ? 'ic' : 'test';
     const t0 = Date.now(), log = path.join(dir, `${row.id}${kind === 'test' ? '' : `-${kind}`}-${stamp()}.txt`);
     const secs = () => Math.round((Date.now() - t0) / 1000);
     const recipe = ['Dockerfile', 'install-mise.sh', '.mise-config.toml'].map(f => fs.readFileSync(path.join(ctxDir, f === 'Dockerfile' ? `${row.family}.Dockerfile` : f), 'utf8')).join('\0');
@@ -318,7 +323,7 @@ async function run(argv) {
     const subject = process.env.IC_SUBJECT || REPO;
     const icEnv = { ...process.env, ...(ref ? { IC_REF: ref } : {}), CLAUDE_CODE: process.env.CLAUDE_CODE || IC_CLAUDE_CODE };
     const r = installCheck ? await stream(installCheckArgs({ tag, name, tooling: REPO, subject, x64, env: icEnv }), st, log)
-      : await stream(e2e ? e2eArgs({ tag, name, checkout: REPO, x64, family: row.family }) : runArgs({ tag, name, checkout: REPO, x64, emulated: emulated(row, hostX64) }), st, log);
+      : await stream(e2e ? e2eArgs({ tag, name, checkout: REPO, x64, family: row.family, trust }) : runArgs({ tag, name, checkout: REPO, x64, emulated: emulated(row, hostX64) }), st, log);
     process.removeListener('SIGINT', bye); process.removeListener('SIGTERM', bye);
     if (installCheck) {
       const ok = icPassed(r.stdout, r.status);
@@ -372,6 +377,6 @@ if (require.main === module) {
     return 0;
   };
   const go = cmd === 'clean' ? clean : cmd === 'run' ? run : cmd === 'ci' ? ciCmd : null;
-  if (!go) { console.error('usage: linux-test.js run [<id>|<distro>|all] [--x64] [--keep] [--e2e | --install-check [--ref <commit>]] | ci | clean [--cache]'); process.exitCode = 2; }
+  if (!go) { console.error('usage: linux-test.js run [<id>|<distro>|all] [--x64] [--keep] [--e2e [--trust] | --install-check [--ref <commit>]] | ci | clean [--cache]'); process.exitCode = 2; }
   else go(rest).then(code => { process.exitCode = code; }).catch(e => { console.error(`ERROR ${e.message}`); process.exitCode = 1; });
 }

@@ -38,7 +38,7 @@ test('the audit\'s Next line names only what applies here; macOS\'s is unchanged
   assert.equal(nextLine('macos'), '  Next: steward sc plan (Homebrew, mise and declared updaters); apps, App Store, macOS and trust are manual.');
   const linux = nextLine('linux');
   assert.ok(!/App Store|macOS/.test(linux), linux);
-  assert.equal(linux, '  Next: steward sc plan (Homebrew, mise and declared updaters); apps and trust are manual.');
+  assert.equal(linux, '  Next: steward sc plan (Homebrew, mise, declared updaters, the system\'s packages and its trust store); apps, Flatpak and Snap are manual.');
 });
 
 test('vulns: what it leaves to the audit names only what exists here', () => {

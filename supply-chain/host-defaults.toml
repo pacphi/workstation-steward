@@ -17,6 +17,9 @@
 # skipped). Patch them by updating the app.
 vendored_node = [
   { path = "/Applications/Cursor.app/Contents/Resources/app/resources/helpers/node", platforms = ["macos"] },
+  # Cursor's .deb and .rpm (parity 2.3; found by installing 3.32.24 in the Ubuntu 26.04 and Fedora 44 images,
+  # 2026-12-01: Node v24.22.1). Its AppImage unpacks only while running, so there's no path to list
+  { path = "/usr/share/cursor/resources/app/resources/helpers/node", platforms = ["linux"] },
   "~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
   { path = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node", platforms = ["macos"] },
   { path = "/Applications/LM Studio.app/Contents/Resources/app/.webpack/bin/node", platforms = ["macos"] },
@@ -24,12 +27,30 @@ vendored_node = [
 ]
 vendored_node_dirs = ["~/.local/share/cursor-agent/versions"]   # each version folder holds its own node
 
-# Apps (by Homebrew cask token) whose every release is a security release: browsers ship Chromium/Gecko
-# security fixes in nearly every update, so they are never held by the cooldown.
+# Apps (by Homebrew cask token on macOS, by package name on Linux) whose every release is a security release: browsers
+# ship Chromium/Gecko security fixes in nearly every update, so they are never held by the cooldown.
 always_current = [
   { name = "google-chrome", platforms = ["macos"] },
   { name = "brave-browser", platforms = ["macos"] },
   { name = "firefox", platforms = ["macos"] },
+  # Linux (parity 2.4): package names apt, dnf and zypper take at once, never held. Checked in the test images
+  # (2026-12-01): Debian has firefox-esr and chromium; Ubuntu's firefox and chromium-browser are snap transitional
+  # packages (the snap is the browser); Fedora has firefox and chromium; openSUSE MozillaFirefox and chromium. The
+  # vendors' own repos (Google's, Brave's, Mozilla's apt repo) name theirs google-chrome-stable, brave-browser and firefox.
+  # Only the package itself skips the gate: its dependencies wait as usual. Tumbleweed moves as a whole snapshot.
+  { name = "google-chrome-stable", platforms = ["linux"], families = ["debian", "rhel", "suse"] },
+  { name = "brave-browser", platforms = ["linux"], families = ["debian", "rhel", "suse"] },
+  { name = "firefox", platforms = ["linux"], families = ["debian", "rhel"] },
+  { name = "firefox-esr", platforms = ["linux"], families = ["debian"] },
+  { name = "MozillaFirefox", platforms = ["linux"], families = ["suse"] },
+  { name = "chromium", platforms = ["linux"], families = ["debian", "rhel", "suse"] },
+  # Flatpak's and Snap's browsers (parity 2.2, D103): the audit reports their updates (it never takes or holds them), and
+  # says a browser's at once. Flathub's IDs; the snaps' names are firefox and chromium (above) and brave
+  { name = "org.mozilla.firefox", platforms = ["linux"] },
+  { name = "org.chromium.Chromium", platforms = ["linux"] },
+  { name = "com.google.Chrome", platforms = ["linux"] },
+  { name = "com.brave.Browser", platforms = ["linux"] },
+  { name = "brave", platforms = ["linux"] },
 ]
 
 # Electron supports its newest majors and drops the rest from security fixes (electronjs.org/docs/latest/tutorial/

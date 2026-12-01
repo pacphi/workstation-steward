@@ -1,6 +1,6 @@
 # Linux and NixOS parity
 
-![Revision 35](https://img.shields.io/badge/Revision-35-green) ![Revised 2026-11-30](https://img.shields.io/badge/Revised-2026--11--30-green)
+![Revision 39](https://img.shields.io/badge/Revision-39-green) ![Revised 2026-12-01](https://img.shields.io/badge/Revised-2026--12--01-green)
 
 The plan and the progress ledger for bringing the steward from macOS to Linux distributions and NixOS. Every PR in
 this work ticks its boxes here and links itself, so this page always says what is done, what is under way and what
@@ -611,14 +611,45 @@ Step 0 ran on the Mac (2026-11-30), since the cloud can't reach these hosts; the
 
 **Goal:** what the Mac's app, Electron and trust checks do, on Linux.
 
-Stage: Not started.
+Stage: Under way (plan approved by the owner, 2026-12-01: D1 to D6 as recommended; step 0 done the same day).
 
-- [ ] **2.1 Trust store, the denying half, per family:** Debian (`update-ca-certificates`), Red Hat (`update-ca-trust`),
-  SUSE, Arch and Alpine. It needs root, so it goes through D-b's hand-off (sudo at your terminal, else handed over). First test cases: the
-  Fedora 44 and Tumbleweed images, which still trust `emSign ECC Root CA - G3` (found by 0.5).
-- [ ] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt`.
-- [ ] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults.
-- [ ] **2.4 Browsers kept current on Linux:** Linux names in the engine's `always_current` defaults.
+- [x] **2.1 Trust store, the denying half, per family** (D101): Debian, Red Hat and SUSE, through D-b's hand-off (sudo
+  at your terminal, else handed over and finished by `--resume`). `steward sc upgrade` blocks each distrusted root the
+  system bundle still holds with the family's own tool, checks the bundle again, and `steward sc rollback <receipt>`
+  unblocks it. Step 0 (2026-12-01, the pinned images): Debian and Ubuntu (images without ca-certificates until it is
+  installed) take a `!` on the root's line in `/etc/ca-certificates.conf` and `update-ca-certificates --fresh`; Fedora
+  a copy in `/etc/pki/ca-trust/source/blocklist/` and `update-ca-trust extract`; openSUSE a copy in
+  `/etc/pki/trust/blocklist/` (Leap 16.0 also has `blacklist/`) and `update-ca-certificates`. Each blocked and undone
+  cleanly by hand there first. `emSign ECC Root CA - G3` is now in the Tumbleweed image only, so `--e2e --trust`
+  blocks a stand-in root (the bundle's first) on the others. **`--e2e --trust` passed 10 / 10 on Debian 13, Ubuntu 26.04,
+  Fedora 44, Leap 16.0 and Tumbleweed** (GitHub's x86_64 runner, `e2e.yml` run 46561010021, 2026-12-01): the plan's take
+  line, the audit's action, the hand-off (exit 4), the handed-over line run as you would, the root gone from the bundle,
+  `--resume` done, the audit clean, and the way back with the root in the bundle again. The first run (46559910526)
+  found the handed-over line unquoted: Debian's `sed` expression held a `|` and exited 126; the line is now shell-quoted.
+  Arch and Alpine come with their own releases (owner's D5).
+- [x] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt` (D102, D103).
+  `steward sc audit`'s apps check runs on Linux, read-only: Electron app folders in `/opt`, `/usr/share`, `/usr/lib`,
+  `/usr/lib64`, `~/.local/share`, inside snaps (`/snap/<name>/current`) and Flatpak apps (an app's `files/`), and
+  AppImages in `~/Applications`, `~/.local/bin`, `~/bin` and `/opt`, each judged by the Electron its program carries
+  against the Mac's supported window. An AppImage is read with `unsquashfs`, never run (owner's D3); without it, it is
+  said "not checked" with the package to install (`squashfs-tools`, openSUSE `squashfs`). A new `flatpak-snap` check
+  reports each waiting Flatpak update and snap refresh with its publish date against the wait, never takes or holds one
+  (owner's D2), says a browser's at once, and names snapd's own timer. Step 0 and the end-to-end run were on GitHub's
+  Ubuntu 26.04 runner, which has snapd (owner's D6): **`e2e.yml` with `apps` passed 9 / 9** (run 46564044188, 2026-12-01)
+  with node's snap waiting on a refresh, Obsidian's Flatpak one commit behind, Signal's snap (Electron 45.4.1),
+  Obsidian's Flatpak (Electron 43.8.4) and its AppImage read with `unsquashfs`, and the audit changing nothing.
+- [x] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults. Step 0 (2026-12-01) installed
+  Cursor 3.32.24's own .deb and .rpm in the Ubuntu 26.04 and Fedora 44 images: both put Node v24.22.1 at
+  `/usr/share/cursor/resources/app/resources/helpers/node`, now a Linux default. Cursor's and LM Studio's AppImages
+  unpack only while running, so they have no path to list; ChatGPT has no Linux app. The Codex and LM Studio paths
+  under your home, and the Cursor Agent folder, already held on Linux. A curated list only (owner's D4, 2026-12-01).
+- [x] **2.4 Browsers kept current on Linux:** Linux names in the engine's `always_current` defaults (D100): apt, dnf and
+  zypper take a browser package at once, never held, and its dependencies still wait out the gate. Names from step 0
+  (2026-12-01, the pinned images): Debian `firefox-esr` and `chromium`; Ubuntu's `firefox` and `chromium-browser` are
+  snap transitional packages (the snap is the browser, which 2.2's Snap part reads); Fedora `firefox` and `chromium`;
+  openSUSE `MozillaFirefox` and `chromium`; the vendors' repos `google-chrome-stable` (Google: x86_64 only),
+  `brave-browser` and Mozilla's `firefox`. A [[hold]] of yours still wins. Tumbleweed moves as a whole snapshot, so a
+  browser can't skip ahead alone there.
 - [ ] **2.5 Indicators of compromise:** Linux locations added to the engine's defaults as advisories name them.
 - [ ] **2.6 An optional endpoint source, later** (owner, 2026-11-02): for what `ps` can't see on macOS (process
   environments), an opt-in source such as osquery, installed and gated like any other tool. Nothing built yet.
@@ -703,6 +734,10 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-12-01 | 39 | 2.2 done (D103): Flatpak and Snap reported against the wait, never held; Electron read inside snaps and Flatpak apps; `e2e.yml` with `apps` 9 / 9 on GitHub's runner (run 46564044188). Milestone 2's 2.1 to 2.4 are done for the Debian, Red Hat and SUSE families | |
+| 2026-12-01 | 38 | 2.2's first part (D102): the apps check on Linux, Electron app folders and AppImages judged against the supported window, AppImages read with `unsquashfs`, never run | |
+| 2026-12-01 | 37 | 2.1 done (D101; `--e2e --trust` 10 / 10 on five rows, run 46561010021): distrusted roots blocked with each family's own tool through the sudo hand-off, with a way back; `--e2e --trust` | |
+| 2026-12-01 | 36 | Milestone 2 under way (owner's plan, D1 to D6); 2.3 done (Cursor's Linux path); 2.4 done (D100): browser packages never held on apt, dnf and zypper | |
 | 2026-11-30 | 35 | zypper: Tumbleweed x86_64's real-archive run on GitHub's runner (run 46490221246), 12 / 12: the move to 20261125 past the gate and the rollback to 20261124; every zypper e2e row now passes | |
 | 2026-11-30 | 34 | zypper: `--e2e` for Tumbleweed on x86_64 (D99): the snapshot mode's own run, written; the plan against the archive's list and folder times, a declined prompt, the hand-off with `--resume`, and the rollback at a terminal by the chain back. It needs native x86_64, so `.github/workflows/e2e.yml` runs it on GitHub's runner, by hand | |
 | 2026-11-30 | 33 | zypper: Leap 16.1's real-repo run on the Mac, 21 / 21, and its install check; both Leap rows now pass `--e2e` | |
