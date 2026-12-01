@@ -14,18 +14,21 @@ run snap get system refresh.timer
 run snap refresh --time
 run sudo snap install hello-world
 run snap info --verbose hello-world
-run sudo snap switch --channel=latest/edge hello-world
+run sudo snap install node --classic --channel=20/stable
+run sudo snap switch --channel=22/stable node
 run snap refresh --list
+run snap list
+LIMIT=40 run snap info node
+LIMIT=60 run bash -c "curl -s --unix-socket /run/snapd.socket 'http://localhost/v2/find?select=refresh' | python3 -m json.tool | grep -vE '\"(description|summary|media|url|type|width|height)\"'"
 run sudo snap install signal-desktop
 run snap list signal-desktop
 run snap info signal-desktop
-LIMIT=200 run find /snap/signal-desktop/current -maxdepth 4 -name 'resources' -o -maxdepth 4 -name '*.pak' -o -maxdepth 4 -name 'app.asar'
+LIMIT=40 run bash -c 'ls -la /snap/signal-desktop/current/opt/Signal /snap/signal-desktop/current/opt/Signal/resources; ls -d /snap/*/current'
 run bash -c "grep -aoE 'Electron/[0-9]+\.[0-9]+\.[0-9]+' -r /snap/signal-desktop/current/opt 2>/dev/null | head -3"
-LIMIT=40 run bash -c "curl -s --unix-socket /run/snapd.socket 'http://localhost/v2/find?select=refresh' | python3 -m json.tool"
-LIMIT=80 run bash -c "curl -s --unix-socket /run/snapd.socket 'http://localhost/v2/snaps/hello-world' | python3 -m json.tool"
 run bash -c 'ls -la /var/lib/snapd/snaps | head'
 
 say 'flatpak'
+run sudo apt-get update -qq
 run sudo apt-get install -y -qq flatpak
 run flatpak --version
 run flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -42,6 +45,7 @@ run flatpak info --user md.obsidian.Obsidian
 run flatpak remote-info --user flathub md.obsidian.Obsidian
 d="$HOME/.local/share/flatpak/app/md.obsidian.Obsidian/current/active/files"
 LIMIT=80 run find "$d" -maxdepth 3 -not -path '*/share/*'
+run bash -c 'ls -la ~/.local/share/flatpak/app/md.obsidian.Obsidian/ ~/.local/share/flatpak/app/md.obsidian.Obsidian/current/'
 run bash -c "grep -aoE 'Electron/[0-9]+\.[0-9]+\.[0-9]+' -r '$d' 2>/dev/null | sort -u | head -3"
 run bash -c 'ls /var/lib/flatpak/app ~/.local/share/flatpak/app 2>&1'
 run bash -c 'systemctl list-timers --all 2>/dev/null | grep -iE "flatpak|snap" || true'
