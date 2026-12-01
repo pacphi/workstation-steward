@@ -3,6 +3,14 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.12.0](https://github.com/pacphi/workstation-steward/compare/v0.11.0...v0.12.0) (2026-12-01)
+
+
+### Features
+
+* **skills:** project-files-cleanup skill for Claude project files (D97) ([#138](https://github.com/pacphi/workstation-steward/issues/138)) ([ca43ebb](https://github.com/pacphi/workstation-steward/commit/ca43ebbf43102e2ec497d4d4961b042a3ed85033))
+* **skills:** skill-audit skill: every AI tool's skills on one page (D106) ([#149](https://github.com/pacphi/workstation-steward/issues/149)) ([23c65c7](https://github.com/pacphi/workstation-steward/commit/23c65c7d52f5f28e5e0415956f4591b20a1c6af7))
+
 ## [0.11.0](https://github.com/pacphi/workstation-steward/compare/v0.10.1...v0.11.0) (2026-12-01)
 
 
