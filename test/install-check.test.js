@@ -73,8 +73,8 @@ test('install-check.sh: says whether the commit is on main; one that isn\'t stil
 });
 
 test('linux-test --install-check: its arguments (a ref, rows), and it never runs together with --e2e', () => {
-  assert.deepEqual(L.parseArgs(['debian-13', '--install-check', '--ref', 'abc1234']), { want: ['debian-13'], x64: false, keep: false, e2e: false, installCheck: true, ref: 'abc1234' });
-  assert.deepEqual(L.parseArgs(['all', '--x64']), { want: ['all'], x64: true, keep: false, e2e: false, installCheck: false, ref: '' });
+  assert.deepEqual(L.parseArgs(['debian-13', '--install-check', '--ref', 'abc1234']), { want: ['debian-13'], x64: false, keep: false, e2e: false, trust: false, installCheck: true, ref: 'abc1234' });
+  assert.deepEqual(L.parseArgs(['all', '--x64']), { want: ['all'], x64: true, keep: false, e2e: false, trust: false, installCheck: false, ref: '' });
   assert.throws(() => L.parseArgs(['debian-13', '--ref']), /--ref needs a commit/);
   assert.throws(() => L.parseArgs(['debian-13', '--e2e', '--install-check']), /one of --e2e and --install-check/);
 });

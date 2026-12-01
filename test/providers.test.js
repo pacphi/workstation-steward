@@ -40,11 +40,11 @@ test('the Homebrew sources keep the contract, with today\'s titles, ids and way 
 
 test('sources: macOS gets formulae and casks; Linux formulae only; families narrow a source; ctx.sources stands in', () => {
   assert.deepEqual(P.sources(ctx()).map(s => s.id), ['brew-formula', 'brew-cask']);
-  assert.deepEqual(P.sources(ctx({ platform: 'linux', family: 'debian' })).map(s => s.id), ['brew-formula', 'apt'], 'apt on the Debian family (parity 1a)');
+  assert.deepEqual(P.sources(ctx({ platform: 'linux', family: 'debian' })).map(s => s.id), ['brew-formula', 'apt', 'trust'], 'apt on the Debian family (parity 1a); the trust store (parity 2.1)');
   const apt = { id: 'fake-apt', platforms: ['linux'], families: ['debian'] };
   const all = [...P.ALL, apt];
-  assert.deepEqual(P.sources(ctx({ platform: 'linux', family: 'debian', sources: all })).map(s => s.id), ['brew-formula', 'apt', 'fake-apt']);
-  assert.deepEqual(P.sources(ctx({ platform: 'linux', family: 'rhel', sources: all })).map(s => s.id), ['brew-formula', 'dnf'], 'dnf on the rhel family (parity dnf 1a)');
+  assert.deepEqual(P.sources(ctx({ platform: 'linux', family: 'debian', sources: all })).map(s => s.id), ['brew-formula', 'apt', 'trust', 'fake-apt']);
+  assert.deepEqual(P.sources(ctx({ platform: 'linux', family: 'rhel', sources: all })).map(s => s.id), ['brew-formula', 'dnf', 'trust'], 'dnf on the rhel family (parity dnf 1a)');
   assert.equal(P.byId('brew-cask').title.startsWith('Homebrew casks'), true);
   assert.equal(P.byId('nope'), null);
 });

@@ -1,6 +1,6 @@
 # Linux and NixOS parity
 
-![Revision 36](https://img.shields.io/badge/Revision-36-green) ![Revised 2026-12-01](https://img.shields.io/badge/Revised-2026--12--01-green)
+![Revision 37](https://img.shields.io/badge/Revision-37-green) ![Revised 2026-12-01](https://img.shields.io/badge/Revised-2026--12--01-green)
 
 The plan and the progress ledger for bringing the steward from macOS to Linux distributions and NixOS. Every PR in
 this work ticks its boxes here and links itself, so this page always says what is done, what is under way and what
@@ -613,9 +613,15 @@ Step 0 ran on the Mac (2026-11-30), since the cloud can't reach these hosts; the
 
 Stage: Under way (plan approved by the owner, 2026-12-01: D1 to D6 as recommended; step 0 done the same day).
 
-- [ ] **2.1 Trust store, the denying half, per family:** Debian (`update-ca-certificates`), Red Hat (`update-ca-trust`),
-  SUSE, Arch and Alpine. It needs root, so it goes through D-b's hand-off (sudo at your terminal, else handed over). First test cases: the
-  Fedora 44 and Tumbleweed images, which still trust `emSign ECC Root CA - G3` (found by 0.5).
+- [ ] **2.1 Trust store, the denying half, per family** (D101; built, its `--e2e --trust` runs next): Debian, Red Hat and SUSE, through D-b's hand-off (sudo
+  at your terminal, else handed over and finished by `--resume`). `steward sc upgrade` blocks each distrusted root the
+  system bundle still holds with the family's own tool, checks the bundle again, and `steward sc rollback <receipt>`
+  unblocks it. Step 0 (2026-12-01, the pinned images): Debian and Ubuntu (images without ca-certificates until it is
+  installed) take a `!` on the root's line in `/etc/ca-certificates.conf` and `update-ca-certificates --fresh`; Fedora
+  a copy in `/etc/pki/ca-trust/source/blocklist/` and `update-ca-trust extract`; openSUSE a copy in
+  `/etc/pki/trust/blocklist/` (Leap 16.0 also has `blacklist/`) and `update-ca-certificates`. Each blocked and undone
+  cleanly by hand there first. `emSign ECC Root CA - G3` is now in the Tumbleweed image only, so `--e2e --trust`
+  blocks a stand-in root (the bundle's first) on the others. Arch and Alpine come with their own releases (owner's D5).
 - [ ] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt`.
 - [x] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults. Step 0 (2026-12-01) installed
   Cursor 3.32.24's own .deb and .rpm in the Ubuntu 26.04 and Fedora 44 images: both put Node v24.22.1 at
@@ -713,6 +719,7 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-12-01 | 37 | 2.1 built (D101): distrusted roots blocked with each family's own tool through the sudo hand-off, with a way back; `--e2e --trust` | |
 | 2026-12-01 | 36 | Milestone 2 under way (owner's plan, D1 to D6); 2.3 done (Cursor's Linux path); 2.4 done (D100): browser packages never held on apt, dnf and zypper | |
 | 2026-11-30 | 35 | zypper: Tumbleweed x86_64's real-archive run on GitHub's runner (run 46490221246), 12 / 12: the move to 20261125 past the gate and the rollback to 20261124; every zypper e2e row now passes | |
 | 2026-11-30 | 34 | zypper: `--e2e` for Tumbleweed on x86_64 (D99): the snapshot mode's own run, written; the plan against the archive's list and folder times, a declined prompt, the hand-off with `--resume`, and the rollback at a terminal by the chain back. It needs native x86_64, so `.github/workflows/e2e.yml` runs it on GitHub's runner, by hand | |

@@ -142,6 +142,19 @@ test('e2e: apt\'s, dnf\'s and zypper\'s families run it; the others say it comes
   assert.ok(L.e2eArgs({ tag: 't', name: 'n', checkout: '/c', family: 'suse' }).includes('/src/test/containers/e2e/zypper.sh'));
 });
 
+test('e2e --trust: the trust store\'s run (parity 2.1) on apt\'s, dnf\'s and zypper\'s families; only with --e2e', () => {
+  for (const family of ['debian', 'rhel', 'suse']) {
+    assert.equal(L.e2eRefusal({ id: 'x', family }, true), null);
+    assert.ok(L.e2eArgs({ tag: 't', name: 'n', checkout: '/c', family, trust: true }).includes('/src/test/containers/e2e/trust.sh'), family);
+  }
+  assert.match(L.e2eRefusal({ id: 'arch', family: 'arch' }, true), /arch: --e2e --trust comes with/);
+  assert.equal(L.parseArgs(['fedora-44', '--e2e', '--trust']).trust, true);
+  assert.throws(() => L.parseArgs(['fedora-44', '--trust']), /--trust goes with --e2e/);
+  const sh = fs.readFileSync(path.join(REPO, 'test', 'containers', 'e2e', 'trust.sh'), 'utf8');
+  assert.match(sh, /NOPASSWD: %s/, 'sudo allowed only the block\'s own commands');
+  assert.match(sh, /drive\.js trust \$\{family\}/);
+});
+
 test('e2eArgs: network on, writable, started as root (for sudo and the seed), the checkout read-only, labelled, removed after', () => {
   const a = L.e2eArgs({ tag: 'steward-test/debian-13:abc', name: 'steward-e2e-debian-13-1', checkout: '/src/ws', x64: true });
   const has = (...xs) => { const i = a.indexOf(xs[0]); return i >= 0 && xs.every((x, k) => a[i + k] === x); };

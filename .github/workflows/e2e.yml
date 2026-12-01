@@ -4,6 +4,7 @@
 # repos with the network on, root's phase then the steward user's, the container removed after. Read-only toward the
 # repo, no secrets, nothing published:
 #   gh workflow run e2e.yml -f ref=<commit or branch> -f rows=tumbleweed
+# With trust=true it runs the trust store's run instead (`--e2e --trust`, parity 2.1): the block of a distrusted root.
 name: End-to-end
 
 on:
@@ -17,6 +18,10 @@ on:
         description: The matrix.json rows, space-separated (an id, a distribution, or all)
         required: true
         default: tumbleweed
+      trust:
+        description: The trust store's run (--e2e --trust, parity 2.1) instead of the package manager's
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,6 +43,7 @@ jobs:
     env:
       REF: ${{ inputs.ref }}
       ROWS: ${{ inputs.rows }}
+      TRUST: ${{ inputs.trust && '--trust' || '' }}
     steps:
       - name: The inputs
         run: |
@@ -51,13 +57,13 @@ jobs:
           version: 2026.11.14
           install: false
       - run: mise install node
-      - name: just linux-test ${{ inputs.rows }} --e2e
+      - name: just linux-test ${{ inputs.rows }} --e2e ${{ inputs.trust && '--trust' || '' }}
         env:
           XDG_STATE_HOME: ${{ runner.temp }}/state
         run: |
-          echo "## End-to-end: $(git rev-parse HEAD) ($REF), rows: $ROWS" >> "$GITHUB_STEP_SUMMARY"
-          # shellcheck disable=SC2086 # the rows are words, checked above
-          node tools/linux-test.js run $ROWS --e2e
+          echo "## End-to-end: $(git rev-parse HEAD) ($REF), rows: $ROWS $TRUST" >> "$GITHUB_STEP_SUMMARY"
+          # shellcheck disable=SC2086 # the rows are words, checked above; TRUST is empty or --trust
+          node tools/linux-test.js run $ROWS --e2e $TRUST
       - name: The rows' logs
         if: ${{ always() }}
         run: cat "${RUNNER_TEMP}"/state/workstation-steward/linux-test/*.txt 2>/dev/null | tail -n 600 || true

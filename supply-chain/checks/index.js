@@ -123,20 +123,8 @@ function fromProc(proc) {
   return { list, error: null };
 }
 
-// SYSTEM_BUNDLE — each Linux family's system CA bundle, the file its TLS libraries read (each checked in its test image,
-// 2026-11-02: Debian 13 and Ubuntu 26.04; Fedora 44; openSUSE Leap 16.0 and Tumbleweed); parity 0.5
-const SYSTEM_BUNDLE = {
-  debian: '/etc/ssl/certs/ca-certificates.crt',
-  rhel: '/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem',
-  suse: '/var/lib/ca-certificates/ca-bundle.pem',
-};
-// systemBundle(ctx) — this machine's system CA bundle: its family's, else the first of the others that exists (Arch, for
-// one, uses Debian's path), else null. ctx.sysroot stands in for / in tests
-function systemBundle(ctx) {
-  const at = p => path.join(ctx.sysroot || '/', p);
-  const tries = [SYSTEM_BUNDLE[ctx.family], ...Object.values(SYSTEM_BUNDLE)].filter(Boolean).map(at);
-  return tries.find(f => { try { return fs.statSync(f).isFile(); } catch { return false; } }) || null;
-}
+// SYSTEM_BUNDLE and systemBundle(ctx): each Linux family's system CA bundle (lib/providers/trust.js, parity 0.5 and 2.1)
+const { SYSTEM_BUNDLE, TOOL: TRUST_TOOL, systemBundle } = require('../../lib/providers/trust.js');
 
 // pythonRoots(ctx) — the Python folders beyond the tools' own that hold packages: on Linux the system's
 // (/usr/lib/python3*, /usr/local/lib/python3*: Debian's dist-packages among them) and pip --user's
@@ -167,7 +155,8 @@ const FIX = {
   pin: 'review the new key, then update the pin in a config-repo PR (the supply-chain runbook)',
   selfUpdate: name => `turn ${name}'s own updater off`,
   processList: 'by hand: let the audit read the process list (ps on macOS, /proc on Linux), then run it again',
-  trustLinux: 'by hand: remove the root from the system trust store (parity 2.1 adds the command)',
+  trustLinux: 'steward sc upgrade (blocks it with the family\'s own tool, through sudo)',
+  trustByHand: 'by hand: remove the root from the system trust store',
 };
 const tomlGet = async (ctx, file, expr) => { const r = (await ctx.run('yq', ['-p', 'toml', '-oy', '-r', expr, file])); return r.status === 0 ? r.stdout.trim() : ''; };
 
@@ -363,7 +352,8 @@ const CHECKS = [
           } else out.ok(`${r.name} (${r._source}): not in macOS system roots`);
           if (pemHas('/etc/ssl/cert.pem', r.sha256)) out.info(`${r.name}: still in /etc/ssl/cert.pem (Apple-managed; leaves with a macOS update)`);
         } else if (bundle) {
-          if (pemHas(bundle, r.sha256)) out.action(`trust: ${r.name} is in the system bundle ${bundle}; distrust it by hand for now (parity 2.1 adds the family's own command)`, { fix: FIX.trustLinux });
+          // apt's, dnf's and zypper's families: steward sc upgrade blocks it (parity 2.1); any other, by hand for now
+          if (pemHas(bundle, r.sha256)) out.action(TRUST_TOOL[ctx.family] ? `trust: ${r.name} is in the system bundle ${bundle}: steward sc upgrade blocks it (through sudo)` : `trust: ${r.name} is in the system bundle ${bundle}; distrust it by hand (this family's own command isn't in the steward yet)`, { fix: TRUST_TOOL[ctx.family] ? FIX.trustLinux : FIX.trustByHand });
           else out.ok(`${r.name} (${r._source}): not in the system bundle ${bundle}`);
         }
         if (brewPrefix && pemHas(path.join(brewPrefix, 'etc', 'ca-certificates', 'cert.pem'), r.sha256)) out.action(`trust: ${r.name} in Homebrew ca-certificates: brew upgrade ca-certificates`);
