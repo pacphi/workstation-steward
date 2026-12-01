@@ -26,6 +26,7 @@ function box(name, tomlExtra = '') {
   skill(path.join(home, '.gemini', 'extensions', 'ext-a', 'skills'), 'ext-skill');
   skill(path.join(home, '.copilot', 'skills'), 'pilot-one');
   skill(path.join(home, '.grok', 'skills'), 'grok-one');
+  skill(path.join(home, '.cursor', 'skills', 'group'), 'cursor-one');
   skill(path.join(home, '.hermes', 'skills', 'mlops'), 'axolotl');
   skill(path.join(home, '.agents', 'skills'), 'shared-one');
   const repo = path.join(home, 'dev', 'repo');
@@ -39,7 +40,7 @@ function box(name, tomlExtra = '') {
   put(path.join(home, 'dev', 'wt', '.git'), 'gitdir: elsewhere\n');
   skill(path.join(home, 'dev', 'wt', '.claude', 'skills'), 'nope-wt');
   const inst = path.join(root, 'inst');
-  put(path.join(inst, 'steward.toml'), `schema = 1\n[paths]\nstate = "${root}/state"\nclaude_dir = "${home}/.claude"\ncodex_home = "${home}/.codex"\n[projects]\nroots = ["${home}/dev"]\n`);
+  put(path.join(inst, 'steward.toml'), `schema = 1\n[paths]\nstate = "${root}/state"\nclaude_dir = "${home}/.claude"\ncodex_home = "${home}/.codex"\n[projects]\nroots = ["${home}/dev"]\nexclude = ["${home}/dev/repo"]\n`);
   if (tomlExtra) put(path.join(inst, 'skills', 'skill-audit.toml'), tomlExtra);
   const env = { ...process.env, HOME: home, STEWARD_INSTANCE: inst, NO_PROGRESS: '1', NO_COLOR: '1' };
   for (const k of ['STEWARD_CONFIG', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'DRY_RUN']) delete env[k];
@@ -56,11 +57,12 @@ test('first audit: every tool\'s folders, each skill once, with the tools that l
   const d = b.data('new.html');
   const by = Object.fromEntries(d.skills.map(s => [s.id, s]));
   assert.deepEqual(Object.keys(by).sort(), ['agents:shared-one', 'codex:codex-builtin', 'codex:codex-one', 'copilot:pilot-one', 'gemini/ext-a:ext-skill',
-    'gemini:gem-one', 'grok:grok-one', 'hermes:axolotl', 'my-skill', 'project:cursor:proj-cursor', 'project:github:proj-gh', 'project:proj-claude']);
+    'gemini:gem-one', 'grok:cursor-one', 'grok:grok-one', 'hermes:axolotl', 'my-skill', 'project:cursor:proj-cursor', 'project:github:proj-gh', 'project:proj-claude']);
   assert.deepEqual(by['my-skill'].tools, ['Claude', 'GitHub Copilot', 'Grok Build'], 'other tools read Claude\'s own folder');
   assert.deepEqual(by['agents:shared-one'].tools, ['Codex', 'Gemini CLI', 'Grok Build'], 'Hermes reads the shared folder only when its config says so');
   assert.deepEqual(by['codex:codex-one'].tools, ['Codex', 'Grok Build']);
   assert.deepEqual(by['project:cursor:proj-cursor'].tools, ['Grok Build'], 'the Cursor folders belong to Grok Build');
+  assert.ok(by['project:proj-claude'], '[projects] exclude does not hide a checkout\'s skills from the audit');
   assert.equal(by['codex:codex-builtin'].origin, 'OpenAI');
   assert.equal(by['gemini/ext-a:ext-skill'].plugin, 'Ext A');
   assert.equal(by['my-skill'].purpose, 'Writes the weekly note.');
@@ -71,7 +73,12 @@ test('first audit: every tool\'s folders, each skill once, with the tools that l
   assert.ok(d.meta.gaps.some(g => /Broken link.*gone/.test(g)), 'a broken link is a gap, not an error');
   assert.ok(d.meta.gaps.some(g => /installed_plugins\.json/.test(g)));
   assert.equal(d.meta.history.length, 1);
-  assert.equal(JSON.parse(r.stdout).skills, 12);
+  assert.equal(JSON.parse(r.stdout).skills, 13);
+});
+
+test('plugin names are title-cased the way the first audits were ("n8n" → "N8N")', () => {
+  assert.equal(SA.titleCase('n8n mcp skills'), 'N8N Mcp Skills');
+  assert.equal(SA.titleCase('small business'), 'Small Business');
 });
 
 test('refresh: judgements carried forward; new, changed and removed marked; the page config kept', () => {
