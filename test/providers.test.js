@@ -60,3 +60,18 @@ test('judge: an exception wins; old enough is taken; younger, or an unknown date
   const expired = ctx({ policy: { security_exception: [{ kind: 'formula', name: 'openssl@3', version: '3.6.1', advisory: 'GHSA-x', expires: '2026-10-26' }] } });
   assert.equal((await P.judge(expired, src(daysAgo(1)), { name: 'openssl@3', have: '3.6.0', want: '3.6.1_1' })).verdict, 'hold', 'an expired exception is ignored');
 });
+
+test('judge: always_current takes a browser package at once on a source that honours it, never its dependencies; a hold still wins (parity 2.4)', async () => {
+  const src = date => ({ id: 'apt', alwaysCurrent: true, exceptionKind: 'apt', releaseDate: async () => date });
+  const c = ctx({ platform: 'linux', family: 'debian', policy: { security_exception: [], hold: [], always_current: ['google-chrome-stable'] } });
+  assert.deepEqual(await P.judge(c, src(daysAgo(0)), { name: 'google-chrome-stable', have: '150.0.1', want: '150.0.2' }), { verdict: 'take', age: 0, exception: '', always: true });
+  assert.deepEqual(await P.judge(c, src(''), { name: 'google-chrome-stable', have: '150.0.1', want: '150.0.2' }), { verdict: 'take', age: -1, exception: '', always: true }, 'an unknown date too');
+  assert.equal((await P.judge(c, src(daysAgo(0)), { name: 'libnss3', have: '2:3.117-1', want: '2:3.118-1' })).verdict, 'hold', 'a dependency waits out the gate');
+  assert.equal((await P.judge(c, { ...src(daysAgo(0)), alwaysCurrent: false }, { name: 'google-chrome-stable', have: '1', want: '2' })).verdict, 'hold', 'a source that does not honour it');
+  const held = { ...c, policy: { ...c.policy, hold: [{ kind: 'apt', name: 'google-chrome-stable', why: 'testing', expires: '2026-12-31' }] } };
+  const j = await P.judge(held, src(daysAgo(0)), { name: 'google-chrome-stable', have: '150.0.1', want: '150.0.2' });
+  assert.equal(j.verdict, 'hold', 'your own [[hold]] beats always_current');
+  assert.ok(!j.always);
+  for (const id of ['apt', 'dnf', 'zypper']) assert.equal(P.byId(id).alwaysCurrent, true, `${id} honours always_current`);
+  for (const id of ['brew-formula', 'brew-cask', 'tumbleweed', 'tumbleweed-arm']) assert.ok(!P.byId(id).alwaysCurrent, `${id} does not (a snapshot moves whole; casks: the apps check)`);
+});

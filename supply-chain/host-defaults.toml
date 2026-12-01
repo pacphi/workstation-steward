@@ -24,12 +24,23 @@ vendored_node = [
 ]
 vendored_node_dirs = ["~/.local/share/cursor-agent/versions"]   # each version folder holds its own node
 
-# Apps (by Homebrew cask token) whose every release is a security release: browsers ship Chromium/Gecko
-# security fixes in nearly every update, so they are never held by the cooldown.
+# Apps (by Homebrew cask token on macOS, by package name on Linux) whose every release is a security release: browsers
+# ship Chromium/Gecko security fixes in nearly every update, so they are never held by the cooldown.
 always_current = [
   { name = "google-chrome", platforms = ["macos"] },
   { name = "brave-browser", platforms = ["macos"] },
   { name = "firefox", platforms = ["macos"] },
+  # Linux (parity 2.4): package names apt, dnf and zypper take at once, never held. Checked in the test images
+  # (2026-12-01): Debian has firefox-esr and chromium; Ubuntu's firefox and chromium-browser are snap transitional
+  # packages (the snap is the browser); Fedora has firefox and chromium; openSUSE MozillaFirefox and chromium. The
+  # vendors' own repos (Google's, Brave's, Mozilla's apt repo) name theirs google-chrome-stable, brave-browser and firefox.
+  # Only the package itself skips the gate: its dependencies wait as usual. Tumbleweed moves as a whole snapshot.
+  { name = "google-chrome-stable", platforms = ["linux"], families = ["debian", "rhel", "suse"] },
+  { name = "brave-browser", platforms = ["linux"], families = ["debian", "rhel", "suse"] },
+  { name = "firefox", platforms = ["linux"], families = ["debian", "rhel"] },
+  { name = "firefox-esr", platforms = ["linux"], families = ["debian"] },
+  { name = "MozillaFirefox", platforms = ["linux"], families = ["suse"] },
+  { name = "chromium", platforms = ["linux"], families = ["debian", "rhel", "suse"] },
 ]
 
 # Electron supports its newest majors and drops the rest from security fixes (electronjs.org/docs/latest/tutorial/

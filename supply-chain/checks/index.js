@@ -88,6 +88,7 @@ const packages = id => async (ctx, out) => {
     const facts = { fix: FIX.upgrade, name, have, want, age };
     const from = j.from ? `, ${j.from}` : '';
     if (j.exception) out.action(`${s.tag}: ${name} ${have} -> ${want} (security exception: ${j.exception})`, { ...facts, note: `security exception: ${j.exception}` });
+    else if (j.always) out.action(`${s.tag}: ${name} ${have} -> ${want} (${age}d old${from}; always_current: never held)`, { ...facts, note: 'always_current' });
     else if (j.verdict === 'take') out.action(`${s.tag}: ${name} ${have} -> ${want} (${age}d old${from})`, facts);
     else out.held(`${name} ${have} -> ${want} (${age}d old${from}${s.heldEta ? `; eligible in ${min - age}d` : ''})`, { ...facts, note: `eligible in ${min - age}d` });
   }

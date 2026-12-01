@@ -1,6 +1,6 @@
 # Linux and NixOS parity
 
-![Revision 35](https://img.shields.io/badge/Revision-35-green) ![Revised 2026-11-30](https://img.shields.io/badge/Revised-2026--11--30-green)
+![Revision 36](https://img.shields.io/badge/Revision-36-green) ![Revised 2026-12-01](https://img.shields.io/badge/Revised-2026--12--01-green)
 
 The plan and the progress ledger for bringing the steward from macOS to Linux distributions and NixOS. Every PR in
 this work ticks its boxes here and links itself, so this page always says what is done, what is under way and what
@@ -611,14 +611,20 @@ Step 0 ran on the Mac (2026-11-30), since the cloud can't reach these hosts; the
 
 **Goal:** what the Mac's app, Electron and trust checks do, on Linux.
 
-Stage: Not started.
+Stage: Under way (plan approved by the owner, 2026-12-01: D1 to D6 as recommended; step 0 done the same day).
 
 - [ ] **2.1 Trust store, the denying half, per family:** Debian (`update-ca-certificates`), Red Hat (`update-ca-trust`),
   SUSE, Arch and Alpine. It needs root, so it goes through D-b's hand-off (sudo at your terminal, else handed over). First test cases: the
   Fedora 44 and Tumbleweed images, which still trust `emSign ECC Root CA - G3` (found by 0.5).
 - [ ] **2.2 Apps and the Electron support window** for Flatpak, Snap, AppImage and `/opt`.
 - [ ] **2.3 Vendored Node on Linux:** Linux paths in the engine's `vendored_node` defaults.
-- [ ] **2.4 Browsers kept current on Linux:** Linux names in the engine's `always_current` defaults.
+- [x] **2.4 Browsers kept current on Linux:** Linux names in the engine's `always_current` defaults (D100): apt, dnf and
+  zypper take a browser package at once, never held, and its dependencies still wait out the gate. Names from step 0
+  (2026-12-01, the pinned images): Debian `firefox-esr` and `chromium`; Ubuntu's `firefox` and `chromium-browser` are
+  snap transitional packages (the snap is the browser, which 2.2's Snap part reads); Fedora `firefox` and `chromium`;
+  openSUSE `MozillaFirefox` and `chromium`; the vendors' repos `google-chrome-stable` (Google: x86_64 only),
+  `brave-browser` and Mozilla's `firefox`. A [[hold]] of yours still wins. Tumbleweed moves as a whole snapshot, so a
+  browser can't skip ahead alone there.
 - [ ] **2.5 Indicators of compromise:** Linux locations added to the engine's defaults as advisories name them.
 - [ ] **2.6 An optional endpoint source, later** (owner, 2026-11-02): for what `ps` can't see on macOS (process
   environments), an opt-in source such as osquery, installed and gated like any other tool. Nothing built yet.
@@ -703,6 +709,7 @@ in the PR that relies on it.
 
 | Date | Revision | Change | PR |
 | --- | --- | --- | --- |
+| 2026-12-01 | 36 | Milestone 2 under way (owner's plan, D1 to D6); 2.4 done (D100): browser packages never held on apt, dnf and zypper | |
 | 2026-11-30 | 35 | zypper: Tumbleweed x86_64's real-archive run on GitHub's runner (run 46490221246), 12 / 12: the move to 20261125 past the gate and the rollback to 20261124; every zypper e2e row now passes | |
 | 2026-11-30 | 34 | zypper: `--e2e` for Tumbleweed on x86_64 (D99): the snapshot mode's own run, written; the plan against the archive's list and folder times, a declined prompt, the hand-off with `--resume`, and the rollback at a terminal by the chain back. It needs native x86_64, so `.github/workflows/e2e.yml` runs it on GitHub's runner, by hand | |
 | 2026-11-30 | 33 | zypper: Leap 16.1's real-repo run on the Mac, 21 / 21, and its install check; both Leap rows now pass `--e2e` | |
