@@ -683,7 +683,7 @@ pre.block{margin:10px 0 0;background:#04131A;border:1px solid var(--line);border
   <div id="lantern" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">
-      <p class="eyebrow">A film in eleven acts · release 0.11.0</p>
+      <p class="eyebrow">A film in eleven acts · release 0.12.0</p>
       <h1>Workstation Steward</h1>
       <p class="dek">A harbormaster for everything that lands on your machine, and a pilot when you need one.</p>
       <p class="sub">Your machine runs hundreds of tools from many sources, and each one updates on its own schedule. The steward is the one place that decides what is allowed in, and when. With its skills installed, open Claude Code and it tells you, once, what needs you; answer in plain words. Nothing changes without your word, and every change can be undone.</p>
@@ -832,7 +832,7 @@ pre.block{margin:10px 0 0;background:#04131A;border:1px solid var(--line);border
 [policy]
 <i># mise, Homebrew and Renovate all read it</i>
 min_release_age_days = <b id="toml-days">3</b></pre>
-          <p class="note">The ages are real ones from recorded sessions. The steward's own release 0.11.0 shows its true age as you read this, because installed through mise it waits out the same gate as every other tool.</p>
+          <p class="note">The ages are real ones from recorded sessions. The steward's own release 0.12.0 shows its true age as you read this, because installed through mise it waits out the same gate as every other tool.</p>
         </div>
       </div>
     <ul class="rules">
@@ -1128,7 +1128,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
 <!-- ================= ACT VIII ================= -->
 <section class="act" id="act-8" aria-labelledby="h-act8">
   <div class="act-card"><div class="glow"></div><div class="wrap">
-    <p class="act-no"><b>VIII</b> Optional skills</p>
+    <p class="act-no"><b>VIII</b> Optional skills · new in 0.12.0</p>
     <h2 id="h-act8" class="rv">The chart room and the hold</h2>
     <p class="dek rv" data-d="1">Two more hands you can sign aboard. One keeps a chart of every skill your AI tools can load. One clears the hold of files that already have a home.</p>
   </div></div>
@@ -1184,7 +1184,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
       </div>
     </div>
     <div class="lineage rv">
-      <b>Both are off until you sign them on.</b> In <code>steward.toml</code>, set <code>skill_audit = true</code> or <code>project_files_cleanup = true</code> under <code>[skills]</code> (Act IX shows the line), then run <code>steward skills install</code>. Turn one off and the next install takes it back out.
+      <b>New in 0.12.0, and off until you sign them on.</b> Update to 0.12.0 or later, then in <code>steward.toml</code>, set <code>skill_audit = true</code> or <code>project_files_cleanup = true</code> under <code>[skills]</code> (Act IX shows the line), then run <code>steward skills install</code>. Turn one off and the next install takes it back out.
     </div>
   </div>
 </section>
@@ -1244,7 +1244,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <text x="0" y="206">macOS</text>
           <text class="sm" x="0" y="226">Homebrew · mise · App Store</text>
           <text class="sm" x="0" y="244">apps · trust stores · Docker</text>
-          <text class="sm" x="0" y="266" style="fill:#3FD48E">shipping now · 0.11.0</text>
+          <text class="sm" x="0" y="266" style="fill:#3FD48E">shipping now · 0.12.0</text>
         </g>
         <g class="lh now" transform="translate(500 0)">
           <circle class="flare" cx="0" cy="92" r="26"/><circle class="flare" cx="0" cy="92" r="44"/>
@@ -1253,7 +1253,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <text x="0" y="206">Linux</text>
           <text class="sm" x="0" y="226">apt · dnf · zypper</text>
           <text class="sm" x="0" y="244">then pacman · apk</text>
-          <text class="sm" x="0" y="266" style="fill:#3FD48E">shipping now · 0.11.0</text>
+          <text class="sm" x="0" y="266" style="fill:#3FD48E">shipping now · 0.12.0</text>
         </g>
         <g class="lh planned" transform="translate(860 0)">
           <polygon class="tower" points="-8,168 8,168 6,134 -6,134"/><rect class="tower" x="-8" y="126" width="16" height="8" rx="2"/>
@@ -1283,7 +1283,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <li><span class="ck">✓</span><span><b>The gate, the soak and the way back:</b> a 3-day release-age gate with the advisory exception, old installs kept 3 days, <code>steward rollback</code>.</span></li>
           <li><span class="ck">✓</span><span><b>Same-day Node security releases</b> through <code>steward sc node-patch</code>: checksummed, byte-checked, with the previous Node kept.</span></li>
           <li><span class="ck">✓</span><span><b>AI tooling add-on:</b> Ruflo, AgentDB, AQE, Brain and RuVector. Drift checks, repinning, and guards that keep self-updates and daemons off.</span></li>
-          <li><span class="ck">✓</span><span><b>Two optional skills (Act VIII):</b> the skill audit charts every skill Claude, Codex, Gemini CLI, GitHub Copilot, Grok Build and Hermes can load, refreshed each Monday; project files cleanup scans a project's files and applies only the buckets you name.</span></li>
+          <li><span class="ck">✓</span><span><b>Two optional skills, new in 0.12.0 (Act VIII):</b> the skill audit charts every skill Claude, Codex, Gemini CLI, GitHub Copilot, Grok Build and Hermes can load, refreshed each Monday; project files cleanup scans a project's files and applies only the buckets you name.</span></li>
           <li><span class="ck">✓</span><span><b>Projects add-on:</b> scan, decide, onboard, reconcile and offboard, with a registry of your decisions.</span></li>
           <li><span class="ck">✓</span><span><b>Fleet:</b> Renovate patterns, a repo's bot PRs folded into one verified PR, checkouts brought level after merges: <code>steward fleet tidy</code> runs <code>fleet sync</code> (fast-forward only) and <code>fleet prune-merged</code> (merged branches only) with one yes.</span></li>
           <li><span class="ck">✓</span><span><b>Signed build provenance</b> on every release since 0.1.0, and your config kept in step with its repo by <code>steward config sync</code>.</span></li>
@@ -1319,11 +1319,11 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <li class="rv"><div>
             <h3>Install through mise</h3>
             <div class="cmd"><code>mise use -g \
-  npm:workstation-steward@0.11.0</code><button class="copy" data-copy="mise use -g npm:workstation-steward@0.11.0">Copy</button></div>
-            <p>mise then keeps the steward current under the same release-age gate as your other tools. Needs Node 26 or later. 0.11.0 was the current release when this page was made. Plain <code>npm install -g</code> works too, and <code>npx workstation-steward@0.11.0 version</code> lets you look without installing.</p>
+  npm:workstation-steward@0.12.0</code><button class="copy" data-copy="mise use -g npm:workstation-steward@0.12.0">Copy</button></div>
+            <p>mise then keeps the steward current under the same release-age gate as your other tools. Needs Node 26 or later. 0.12.0 was the current release when this page was made. Plain <code>npm install -g</code> works too, and <code>npx workstation-steward@0.12.0 version</code> lets you look without installing.</p>
             <p class="note">Until 27 November 2026, mise asks for an approval because the package is less than 30 days old. Use this form instead:</p>
             <div class="cmd"><code>mise use -g \
-  'npm:workstation-steward[<wbr>allow_low_downloads=true]<wbr>@0.11.0'</code><button class="copy" data-copy="mise use -g 'npm:workstation-steward[allow_low_downloads=true]@0.11.0'">Copy</button></div>
+  'npm:workstation-steward[<wbr>allow_low_downloads=true]<wbr>@0.12.0'</code><button class="copy" data-copy="mise use -g 'npm:workstation-steward[allow_low_downloads=true]@0.12.0'">Copy</button></div>
           </div></li>
           <li class="rv"><div>
             <h3>Check it</h3>
@@ -1380,7 +1380,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
           <summary>Check that a release is genuine</summary>
           <div class="in">
             <p>Every release carries a provenance record. It should name this repository and its release workflow. On npmjs.com a version that has one shows a green check; from a terminal, with <code>jq</code>:</p>
-<pre class="block">curl -s https://registry.npmjs.org/-/npm/v1/attestations/workstation-steward@0.11.0 |
+<pre class="block">curl -s https://registry.npmjs.org/-/npm/v1/attestations/workstation-steward@0.12.0 |
   jq -r '.attestations[] | select(.predicateType | test("slsa"))
          | .bundle.dsseEnvelope.payload | @base64d | fromjson
          | .predicate.buildDefinition.externalParameters.workflow | "\(.repository) \(.path)"'
@@ -1401,7 +1401,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
 
 <footer class="credits"><div class="wrap">
   <h2>Credits</h2>
-  <p>Made from the steward's own docs and recorded sessions, October 2026, for release 0.10.1; Act IV from a recorded run and primary sources of 2 November 2026; brought up to date for release 0.11.0, the first for Linux, on 1 December 2026. Where a number appears, it came from one of these.</p>
+  <p>Made from the steward's own docs and recorded sessions, October 2026, for release 0.10.1; Act IV from a recorded run and primary sources of 2 November 2026; brought up to date for release 0.11.0, the first for Linux, on 1 December 2026, and for release 0.12.0, with Act VIII and its two optional skills, the same day. Where a number appears, it came from one of these.</p>
   <ol>
     <li><a href="https://github.com/pacphi/workstation-steward#readme" rel="noopener">workstation-steward README</a>: why it is different, install, the skills, provenance.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/guide.md" rel="noopener">docs/guide.md</a>: why it exists, the four October 2026 events, the rules it lives by.</li>
@@ -1411,7 +1411,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/skills/README.md" rel="noopener">skills/README.md</a>: the Claude Code skills, what to ask, and the recorded sessions the pilot retells.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/tree/main/docs/assets" rel="noopener">docs/assets</a>: the recorded sessions the terminals retell (the skills session, upgrade and rollback, projects, review, the briefing).</li>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/skill-audit.md" rel="noopener">docs/skill-audit.md</a>: Act VIII's chart room, what the audit reads, and the primary source for each AI tool's skill folders. <a href="https://github.com/pacphi/workstation-steward/blob/main/skills/project-files-cleanup/SKILL.md" rel="noopener">skills/project-files-cleanup/SKILL.md</a>: the hold's rules and buckets.</li>
-    <li><a href="https://registry.npmjs.org/workstation-steward" rel="noopener">npm registry</a>: 0.11.0 is the release this page describes, published 2026-12-01 UTC.</li>
+    <li><a href="https://registry.npmjs.org/workstation-steward" rel="noopener">npm registry</a>: 0.12.0 is the release this page describes, published 2026-12-01 UTC.</li>
     <li>LiteLLM, 21 October 2026: <a href="https://smartscope.blog/en/blog/litellm-1-107-0-malware-incident-verification-commands-2026/" rel="noopener">SmartScope</a>, <a href="https://ai-tldr.dev/releases/litellm-1-107-0-pypi-compromise/" rel="noopener">ai-tldr</a>, <a href="https://techjacksolutions.com/scc-vendor-rollup/litellm-berriai-vulnerability-rollup-2026-10-22/" rel="noopener">TechJack</a>. Third-party write-ups; check the vendor's advisory before acting on timings.</li>
     <li><a href="https://github.com/pacphi/workstation-steward/blob/main/docs/vulnerabilities.md" rel="noopener">docs/vulnerabilities.md</a>: Act IV's sources and coverage, where to keep a lookout, the limits, and the primary source for each claim. The coverage line and the vessels come from a recorded run on 2 November 2026.</li>
     <li>The weather services: <a href="https://google.github.io/osv.dev/data/" rel="noopener">OSV's data sources</a> (GitHub's advisory database, the Go and PyPI databases, OpenSSF's malicious-packages reports), <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" rel="noopener">CISA's Known Exploited Vulnerabilities</a>, <a href="https://www.first.org/epss/" rel="noopener">FIRST's EPSS</a> and <a href="https://endoflife.date" rel="noopener">endoflife.date</a>; Homebrew's own check, <a href="https://brew.sh/2026/09/13/homebrew-7.0.0/" rel="noopener">Homebrew 7.0.0</a>.</li>
@@ -1558,7 +1558,7 @@ hero.addEventListener('pointermove',e=>{
 /* ---------- Act III: the gate ---------- */
 (function gate(){
   const root=$('#gate'); if(!root) return;
-  const selfAge=Math.max(0,Math.floor((Date.now()-Date.parse('2026-12-01T18:50:42Z'))/864e5));
+  const selfAge=Math.max(0,Math.floor((Date.now()-Date.parse('2026-12-01T22:55:29Z'))/864e5));
   const R=[
     {id:'gh',name:'gh',ver:'2.103.1 → 2.103.2',age:3,kind:'tool',via:'mise'},
     {id:'cf',name:'cloudflared',ver:'2026.10.3 → 2026.10.5',age:3,kind:'tool',via:'brew'},
@@ -1566,7 +1566,7 @@ hero.addEventListener('pointermove',e=>{
     {id:'node',name:'node',ver:'security fix · advisory',age:0,kind:'advisory',via:'mise'},
     {id:'ff',name:'firefox',ver:'new release · browser',age:0,kind:'browser',via:'cask'},
     {id:'pg',name:'postgres',ver:'16.15 → 18 · major',age:12,kind:'major',via:'mise'},
-    {id:'ws',name:'workstation-steward',ver:'0.11.0 · itself',age:selfAge,kind:'tool',via:'mise'}
+    {id:'ws',name:'workstation-steward',ver:'0.12.0 · itself',age:selfAge,kind:'tool',via:'mise'}
   ];
   const S={gate:3,adv:true,browser:true,day:0};
   const zones={hold:$('#z-hold'),take:$('#z-take'),ask:$('#z-ask')};
