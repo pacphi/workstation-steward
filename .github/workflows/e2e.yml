@@ -5,6 +5,7 @@
 # repo, no secrets, nothing published:
 #   gh workflow run e2e.yml -f ref=<commit or branch> -f rows=tumbleweed
 # With trust=true it runs the trust store's run instead (`--e2e --trust`, parity 2.1): the block of a distrusted root.
+# With apps=true it runs Flatpak and Snap on the runner itself, which has snapd (parity 2.2, owner's D6): test/host/apps.sh.
 name: End-to-end
 
 on:
@@ -20,6 +21,10 @@ on:
         default: tumbleweed
       trust:
         description: The trust store's run (--e2e --trust, parity 2.1) instead of the package manager's
+        type: boolean
+        default: false
+      apps:
+        description: Flatpak and Snap on the runner itself (parity 2.2), instead of the containers' rows
         type: boolean
         default: false
 
@@ -38,6 +43,7 @@ env:
 
 jobs:
   e2e:
+    if: ${{ !inputs.apps }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -67,3 +73,23 @@ jobs:
       - name: The rows' logs
         if: ${{ always() }}
         run: cat "${RUNNER_TEMP}"/state/workstation-steward/linux-test/*.txt 2>/dev/null | tail -n 600 || true
+
+  apps:
+    if: ${{ inputs.apps }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: The inputs
+        env:
+          REF: ${{ inputs.ref }}
+        run: '[[ "$REF" =~ ^[A-Za-z0-9._/-]{1,200}$ ]] || { echo "ref has characters a branch or a commit doesn''t: $REF"; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.11.14
+          install: false
+      - run: mise install node
+      - name: Flatpak and Snap on the runner
+        run: bash test/host/apps.sh
