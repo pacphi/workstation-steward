@@ -203,9 +203,11 @@ consolidation, the rules) beside it, so it keeps the same release-age gate and t
 | `/steward:pr-consolidation` | "consolidate the Dependabot PRs in owner/repo" (with `[skills] pr_consolidation`) |
 | `/steward:project-files-cleanup` | "clean up this project's files", "what can I delete here" (with `[skills] project_files_cleanup`) |
 | `/steward:skill-audit` | "audit my skills", "set up the skill audit's weekly refresh" (with `[skills] skill_audit`; [guide](docs/skill-audit.md)) |
+| `/steward:chat-history-cleanup` | "clean up my chat history", "run the yearly chat review" (with `[skills] chat_history_cleanup`) |
 
 `project-files-cleanup` is broader than toolchain upkeep: it covers Claude project files (the cloud project folder,
-Cowork and connected folders, a Code repo's working tree).
+Cowork and connected folders, a Code repo's working tree). `chat-history-cleanup` does the same for your claude.ai chat
+history: a catalog you own, then archive or delete only what you approve, once a year.
 
 `steward skills install` installs it for you (every session) or, with `--project <path>`, for one project. The plugin
 runs your installed `steward` to build itself each session, so the skills always match your version and the add-ons
