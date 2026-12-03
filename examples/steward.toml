@@ -45,6 +45,10 @@ projects = false                           # discovery, the registry and onboard
 pr_consolidation = false                   # add the pr-consolidation skill to the steward plugin (steward skills …)
 project_files_cleanup = false              # add the project-files-cleanup skill (Claude project files; it deletes only what you approve)
 skill_audit = false                        # add the skill-audit skill: a page of every skill your AI tools can load (skills/skill-audit.toml)
+chat_history_cleanup = false               # add the chat-history-cleanup skill (claude.ai chats; it archives or deletes only what you approve)
+
+[chat_history]
+catalog_dir = ""                           # where your chat catalog lives (claude-chats-through-*.csv); set it for the yearly reminder
 
 [ioc]
 extra_roots = []                           # extra folders swept for indicators of compromise

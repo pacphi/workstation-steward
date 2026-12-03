@@ -47,7 +47,8 @@ steward skills uninstall                    # the way back (add --project <path>
   `/steward:pr-consolidation` when `[skills] pr_consolidation = true` in `steward.toml`. `/steward:project-files-cleanup`
   is off until `[skills] project_files_cleanup = true`: it can delete files (only what you approve), so it never
   arrives unasked on an upgrade. `/steward:skill-audit` is off until `[skills] skill_audit = true`: it publishes a page of
-  every skill your AI tools can load ([guide](../docs/skill-audit.md)).
+  every skill your AI tools can load ([guide](../docs/skill-audit.md)). `/steward:chat-history-cleanup` is off until
+  `[skills] chat_history_cleanup = true`: it can archive and delete claude.ai chats (only the buckets you approve).
 - **A session starts knowing what needs you.** The plugin carries one read-only hook. When a session starts, after
   `/clear` and after a compaction, it runs `steward brief --hook`. When something needs you, you see the briefing's
   lines once (until what needs you changes, or 12 hours pass), and Claude gets the one next step with its command.
@@ -146,10 +147,20 @@ merges.
 | `/steward:pr-consolidation` | `[skills] pr_consolidation` | (none) | [README](pr-consolidation/README.md), [rules](pr-consolidation/rules.md) |
 | `/steward:project-files-cleanup` | `[skills] project_files_cleanup` | the scan (it writes only its own report) | [SKILL.md](project-files-cleanup/SKILL.md) |
 | `/steward:skill-audit` | `[skills] skill_audit` | `skills audit` (it writes only the page you name) | [SKILL.md](skill-audit/SKILL.md), [guide](../docs/skill-audit.md) |
+| `/steward:chat-history-cleanup` | `[skills] chat_history_cleanup` | `scan` (it writes only the catalog's proposals) | [SKILL.md](chat-history-cleanup/SKILL.md), [runbook](chat-history-cleanup/runbook.md) |
 
 `project-files-cleanup` is the one skill that isn't about the Mac's toolchain: it tidies the files a Claude project
 piles up (the project's cloud folder, Cowork and connected folders, a Code repo's working tree), and has no `steward`
 command behind it. Its evals are in `evals/` at the repo root, so they don't ship in the plugin (see `evals/README.md`).
+
+`chat-history-cleanup` is the other one: it catalogs claude.ai chat history into a CSV you own
+(`claude-chats-through-YYYY-MM-DD.csv`), matches each chat's artifacts against the repos under your roots, proposes
+delete (empty, or the code is already committed), archive (no artifacts) or review (unsaved work), and archives or
+deletes only the buckets you approve, checking each one. It runs once, then yearly: with `[chat_history] catalog_dir`
+set, the briefing says when the catalog stops short of last year's end, and the skill can set up a scan-only
+scheduled task for early January. It works in your signed-in claude.ai tab through the session's browser tool,
+with a Node helper for everything else, and is self-contained, so the same folder also works as a standalone `.skill`
+in claude.ai. Its evals are in `evals/` too.
 
 Each skill is a folder with its `SKILL.md` (what Claude reads) and the runbook or rules it follows. How they're built
 and loaded is D48 in [`docs/architecture.md`](../docs/architecture.md#decisions).

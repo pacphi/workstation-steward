@@ -214,6 +214,28 @@ test('projects-behind, gate-cleared, review-due: the banner lines and the last r
   for (const id of ['projects-behind', 'gate-cleared', 'review-due']) none(facts(), id);
 });
 
+test('chat-history-due (D107): the catalog stops short of last year\'s end, or there is none; read-only, the skill\'s scan', () => {
+  none(facts(), 'chat-history-due');
+  const dir = path.join(ROOT, 'chats');
+  // NOW is 2026-10-30, so the catalog should reach 2025-12-31
+  const x = one(facts({ chatHistory: { dir, exists: true, through: '2025-12-13' } }), 'chat-history-due');
+  assert.match(x.text, /through 2025-12-13.*to 2025-12-31/);
+  assert.equal(x.cmd, '/steward:chat-history-cleanup scan');
+  assert.equal(x.writes, false);
+  assert.equal(x.actor, 'agent');
+  assert.equal(x.skill, 'chat-history-cleanup');
+  assert.equal(x.severity, 'do');
+  none(facts({ chatHistory: { dir, exists: true, through: '2025-12-31' } }), 'chat-history-due');
+  none(facts({ chatHistory: { dir, exists: true, through: '2026-06-30' } }), 'chat-history-due');
+  assert.match(one(facts({ chatHistory: { dir, exists: true, through: null } }), 'chat-history-due').text, /no catalog yet/);
+  assert.match(one(facts({ chatHistory: { dir, exists: false, through: null } }), 'chat-history-due').text, /isn't there/);
+  // only the files' names count: the newest through-date, other files ignored
+  fs.mkdirSync(dir, { recursive: true });
+  for (const n of ['claude-chats-through-2025-10-01.csv', 'claude-chats-through-2025-12-13.csv', 'claude-chats-through-2026.csv', 'notes.csv']) write(path.join(dir, n), 'x');
+  assert.deepEqual(B.chatCatalog(dir), { dir, exists: true, through: '2025-12-13' });
+  assert.deepEqual(B.chatCatalog(path.join(ROOT, 'nope')), { dir: path.join(ROOT, 'nope'), exists: false, through: null });
+});
+
 test('[brief] stale_hours: a cached fact older than it says "as of" and only waits; 0 never goes stale', () => {
   const gate = '3 queued update(s) cleared the gate since the last review: steward review';
   const fresh = one(facts({ gate, gateAt: ago(24 * 60) }), 'gate-cleared');

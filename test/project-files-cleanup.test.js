@@ -105,7 +105,9 @@ test('evals fixture: renamed copy has the same size and time, the no-copy folder
 });
 
 test('evals suite: each case has a prompt, a scaffold, and graders that name the skill; the fixture files they read exist', () => {
-  const cases = fs.readdirSync(EVALS, { withFileTypes: true }).filter(e => e.isDirectory() && fs.existsSync(path.join(EVALS, e.name, 'prompt.md'))).map(e => e.name).sort();
+  // this skill's cases: those whose skill-fired grader names it (the chat-history-cleanup cases sit beside them)
+  const cases = fs.readdirSync(EVALS, { withFileTypes: true }).filter(e => e.isDirectory() && fs.existsSync(path.join(EVALS, e.name, 'prompt.md'))
+    && /project-files-cleanup/.test(fs.readFileSync(path.join(EVALS, e.name, 'graders', 'skill-fired.md'), 'utf8'))).map(e => e.name).sort();
   assert.deepEqual(cases, ['apply-c-copy-verify-delete', 'apply-needs-approval', 'scan']);
   for (const c of cases) {
     const d = path.join(EVALS, c);

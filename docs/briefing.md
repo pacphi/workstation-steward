@@ -96,6 +96,7 @@ Each check is a **detector**. A detector looks at what was read and either finds
 | `gate-cleared` | do | Updates the gate held that have cleared it since the last review | `steward review` |
 | `release-newer` | do, wait | A newer steward on npm, past the release-age gate (from the refresh). Before the gate clears it is a wait. Never for a dev clone | `steward sc upgrade-tool npm:workstation-steward`; for the release channel's worktree, `/steward-maintain release X repin X` |
 | `review-due` | do | The weekly review is due | `steward review` |
+| `chat-history-due` | do | With `[skills] chat_history_cleanup` and `[chat_history] catalog_dir` set: the claude.ai chat catalog stops short of December 31 of last year (or there is none yet). It reads only the catalog files' names | `/steward:chat-history-cleanup scan` (read-only: it catalogs and proposes) |
 
 A started step is not called unfinished for its first 15 minutes, since it may still be running. A stopped run that a
 later run of the same command finished is history, and isn't shown.
