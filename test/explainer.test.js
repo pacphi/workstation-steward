@@ -51,3 +51,15 @@ test('pages workflow: on demand only, and every action pinned by commit', () => 
   for (const m of wf.matchAll(/uses: (\S+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, `${m[1]}: pin by commit SHA`);
   assert.match(wf, /docs\/explainer\.html _site\/index\.html/);
 });
+
+test('explainer: Cast Off\'s skill download is the release zip of the release the page names (D108)', () => {
+  const links = [...PAGE.matchAll(/releases\/download\/v(\d+\.\d+\.\d+)\/chat-history-cleanup-v(\d+\.\d+\.\d+)\.zip/g)];
+  assert.ok(links.length, 'a link to the chat-history-cleanup zip');
+  const npm = (PAGE.match(/(\d+\.\d+\.\d+) is the release this page describes/) || [])[1];
+  for (const [, tag, file] of links) {
+    assert.equal(tag, file, 'the tag and the file name agree');
+    assert.equal(tag, npm, `the zip is ${tag}'s, the page describes ${npm}`);
+  }
+  const wf = fs.readFileSync(path.join(REPO, '.github', 'workflows', 'release.yml'), 'utf8');
+  assert.match(wf, /zip="chat-history-cleanup-\$\{TAG\}\.zip"/, 'the name the release workflow gives it');
+});

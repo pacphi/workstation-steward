@@ -588,6 +588,10 @@ pre.toml i{color:var(--mist);font-style:normal}
 .feat li .tagp{display:inline-block;font-family:var(--f-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mist);border:1px solid var(--line-2);border-radius:999px;padding:0 6px;margin-left:6px;vertical-align:2px}
 
 /* ---- Act XI: start ---- */
+.ashore{margin:0;padding-left:20px;display:grid;gap:10px;color:var(--fog);font-size:15px}
+.ashore li::marker{color:var(--lamp);font-family:var(--f-mono)}
+.ashore b{color:var(--chalk)}
+.ashore .btn{display:inline-block;max-width:100%;overflow-wrap:anywhere;font-size:13px}
 .steps{counter-reset:s;list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
 .steps li{counter-increment:s;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;background:var(--hull);border:1px solid var(--line);border-radius:14px;padding:16px}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--lamp);color:#1a1200;font:900 20px var(--f-display)}
@@ -1253,7 +1257,7 @@ inside_tools = <b id="toml-inside">true</b></pre>
       <p class="caption" style="grid-column:1/-1">Retold from the skill's own rules and runbook (<code>skills/chat-history-cleanup/</code>). The totals are from its first run, December 2026: 382 chats catalogued, 301 archived, 81 deleted, and the one script worth keeping rebuilt as an animated page you can share. The split across buckets and the rows shown are samples.</p>
     </div>
     <div class="lineage rv">
-      <b>New in 0.12.0 and 0.13.0, and off until you sign them on.</b> Update to 0.13.0 or later (0.12.0 brought the first two), then in <code>steward.toml</code>, set <code>skill_audit = true</code>, <code>project_files_cleanup = true</code> or <code>chat_history_cleanup = true</code> under <code>[skills]</code> (Act IX shows the line), then run <code>steward skills install</code>. Turn one off and the next install takes it back out. For the yearly reminder, also set <code>catalog_dir</code> under <code>[chat_history]</code> to the folder that holds the catalog. Chat history cleanup also comes as a standalone <code>.skill</code> for claude.ai.
+      <b>New in 0.12.0 and 0.13.0, and off until you sign them on.</b> Update to 0.13.0 or later (0.12.0 brought the first two), then in <code>steward.toml</code>, set <code>skill_audit = true</code>, <code>project_files_cleanup = true</code> or <code>chat_history_cleanup = true</code> under <code>[skills]</code> (Act IX shows the line), then run <code>steward skills install</code>. Turn one off and the next install takes it back out. For the yearly reminder, also set <code>catalog_dir</code> under <code>[chat_history]</code> to the folder that holds the catalog. Chat history cleanup also comes on its own, as a zip for claude.ai and Claude Desktop: <a href="#one-hand">Act XI shows how</a>.
     </div>
   </div>
 </section>
@@ -1444,6 +1448,17 @@ inside_tools = <b id="toml-inside">true</b></pre>
           </div>
           <div class="cmd" style="margin-top:12px"><code>steward skills install</code><button class="copy" data-copy="steward skills install">Copy</button></div>
           <p class="note" style="margin-top:8px">Run it in your own terminal, not inside a Claude Code session: Claude Code accepts a plugin's command only from a person.</p>
+        </div>
+        <div class="panel rv" id="one-hand" style="margin-top:14px">
+          <h3>Or sign on one hand: the log locker</h3>
+          <p class="note" style="margin-bottom:10px">Only want your claude.ai chats cleared? Chat history cleanup (Act VIII) stands on its own, with no steward and no terminal. It goes straight into claude.ai or Claude Desktop.</p>
+          <ol class="ashore">
+            <li><b>Download the skill.</b> Each release carries it as one zip, with a checksum beside it.
+              <a class="btn" style="margin-top:8px" href="https://github.com/pacphi/workstation-steward/releases/download/v0.13.0/chat-history-cleanup-v0.13.0.zip" rel="noopener">chat-history-cleanup-v0.13.0.zip</a></li>
+            <li><b>Upload it.</b> In claude.ai or Claude Desktop: <em>Customize → Skills → + → Upload a skill</em>, and pick the zip. Skills need a paid plan, with code execution on (Settings → Capabilities).</li>
+            <li><b>Ask.</b> <q>Clean up my chat history.</q> It asks for a cutoff date and where the catalog should go, scans, and stops at the proposals.</li>
+          </ol>
+          <p class="note" style="margin-top:10px">To archive or delete, it needs a browser tool on your signed-in claude.ai tab, such as Claude in Chrome. Without one it can still scan from a claude.ai data export. To find which chats are already safe in a repo, it needs your repos on the same machine. Through Claude Code with the pilot, both come with it.</p>
         </div>
         <details class="fine rv">
           <summary>Check that a release is genuine</summary>
