@@ -5,7 +5,8 @@
 # tags vX.Y.Z and creates the GitHub release; then the tagged commit is tested on macOS and Linux and published to npm with
 # Trusted Publishing (OIDC, no token) and provenance, after tools/publish-guard.js agrees. Started by hand with a tag
 # (gh workflow run release.yml -f tag=vX.Y.Z), it tests and publishes a release that already exists. The npm side is
-# set up once by the maintainer: docs/maintainers.md. The `npm` environment (the only one npm's trust accepts) runs only
+# set up once by the maintainer: docs/maintainers.md. After both test jobs pass, skill-zip attaches the self-contained
+# chat-history-cleanup skill to the GitHub release as a zip for claude.ai and Claude Desktop (D108). The `npm` environment (the only one npm's trust accepts) runs only
 # from main, `v*` tags can't be moved or deleted, and publish checks out the exact commit the test job tested.
 name: Release
 
@@ -17,6 +18,10 @@ on:
       tag:
         description: An existing release tag to test and publish (vX.Y.Z)
         required: true
+      skill_only:
+        description: Only attach the chat-history-cleanup skill zip to that release (it is already on npm)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -106,7 +111,7 @@ jobs:
 
   publish:
     needs: [release-please, test-macos, test-linux]
-    if: ${{ !cancelled() && needs.test-macos.result == 'success' && needs.test-linux.result == 'success' }}
+    if: ${{ !cancelled() && needs.test-macos.result == 'success' && needs.test-linux.result == 'success' && !inputs.skill_only }}
     runs-on: ubuntu-latest  # the package runs on macOS and Linux (os: darwin, linux; D104); either runner can publish it
     environment: npm
     permissions:
@@ -132,3 +137,28 @@ jobs:
       - run: mise install node npm   # npm 11.5.1 or later is needed for Trusted Publishing
       - run: mise exec -- node tools/publish-guard.js
       - run: mise exec -- npm publish --access public --provenance
+
+  # the chat-history-cleanup skill as a zip on the GitHub release (D108): self-contained, so the same folder uploads to
+  # claude.ai and Claude Desktop (Customize, Skills, Upload a skill). git archive takes only the tracked files of the
+  # tested commit, with the skill's folder at the top of the zip, as the upload expects.
+  skill-zip:
+    needs: [test-macos, test-linux]
+    if: ${{ !cancelled() && needs.test-macos.result == 'success' && needs.test-linux.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # a release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.test-macos.outputs.sha }}
+          persist-credentials: false
+      - name: Zip the skill and attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.test-macos.outputs.tag }}
+        run: |
+          zip="chat-history-cleanup-${TAG}.zip"
+          git archive --format=zip --prefix=chat-history-cleanup/ -o "$zip" HEAD:skills/chat-history-cleanup
+          unzip -l "$zip" | grep -q ' chat-history-cleanup/SKILL.md$' || { echo "the zip has no chat-history-cleanup/SKILL.md"; exit 1; }
+          sha256sum "$zip" > "$zip.sha256"
+          gh release upload "$TAG" "$zip" "$zip.sha256" --clobber -R "$GITHUB_REPOSITORY"

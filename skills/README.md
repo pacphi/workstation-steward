@@ -160,7 +160,8 @@ deletes only the buckets you approve, checking each one. It runs once, then year
 set, the briefing says when the catalog stops short of last year's end, and the skill can set up a scan-only
 scheduled task for early January. It works in your signed-in claude.ai tab through the session's browser tool,
 with a Node helper for everything else, and is self-contained, so the same folder also works as a standalone `.skill`
-in claude.ai. Its evals are in `evals/` too.
+in claude.ai: each [GitHub release](https://github.com/pacphi/workstation-steward/releases/latest) carries it as
+`chat-history-cleanup-vX.Y.Z.zip`, to upload under Customize, Skills, Upload a skill (code execution on; D108). Its evals are in `evals/` too.
 
 Each skill is a folder with its `SKILL.md` (what Claude reads) and the runbook or rules it follows. How they're built
 and loaded is D48 in [`docs/architecture.md`](../docs/architecture.md#decisions).
