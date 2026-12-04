@@ -162,3 +162,18 @@ test('install-check.yml: the Mac runs the script; each matrix.json row runs it i
     assert.equal(w.jobs[id].env && w.jobs[id].env.MISE_GLOBAL_CONFIG_FILE, '${{ github.workspace }}/tooling/examples/mise/config.toml', `${id}: the tooling's example toolchain`);
   }
 });
+
+test('release.yml: the chat-history-cleanup skill goes on the release as a zip, from the tested commit (D108)', () => {
+  const r = wf('release.yml');
+  const j = r.jobs['skill-zip'];
+  assert.ok(j, 'a skill-zip job');
+  assert.deepEqual([].concat(j.needs).sort(), ['test-linux', 'test-macos']);
+  assert.match(j.if, /needs\.test-macos\.result == 'success' && needs\.test-linux\.result == 'success'/);
+  assert.deepEqual(j.permissions, { contents: 'write' }, 'a release asset, nothing more');
+  assert.equal(j.steps[0].with.ref, '${{ needs.test-macos.outputs.sha }}', 'exactly the commit the tests ran on');
+  const run = j.steps.map(s => s.run || '').join('\n');
+  assert.match(run, /git archive --format=zip --prefix=chat-history-cleanup\/ -o "\$zip" HEAD:skills\/chat-history-cleanup/, 'tracked files only, the folder at the top');
+  assert.match(run, /gh release upload "\$TAG"/);
+  assert.match(r.jobs.publish.if, /!inputs\.skill_only/, 'a skill-only run never publishes to npm');
+  assert.equal(r.on.workflow_dispatch.inputs.skill_only.default, false);
+});
