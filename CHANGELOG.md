@@ -3,6 +3,13 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.14.0](https://github.com/pacphi/workstation-steward/compare/v0.13.0...v0.14.0) (2026-12-04)
+
+
+### Features
+
+* **release:** the chat-history-cleanup skill as a release zip, and Cast Off's path to it (D108) ([#159](https://github.com/pacphi/workstation-steward/issues/159)) ([706ac2e](https://github.com/pacphi/workstation-steward/commit/706ac2e4694ae8c0b5dcf88dbe959f9c63614c53))
+
 ## [0.13.0](https://github.com/pacphi/workstation-steward/compare/v0.12.2...v0.13.0) (2026-12-03)
 
 
