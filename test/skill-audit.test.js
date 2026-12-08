@@ -109,6 +109,41 @@ test('refresh: judgements carried forward; new, changed and removed marked; the 
   assert.equal(two.meta.history.length, 2);
 });
 
+test('the machine is named by what the owner set, not by a hostname the router can change', () => {
+  const mac = (computer, local, host) => SA.machineIdentity({ platform: 'darwin', hostname: host,
+    run: (_c, a) => (a[1] === 'ComputerName' ? computer : a[1] === 'LocalHostName' ? local : '') });
+  const id = mac('blackmagic', 'blackmagic', 'mac.lan');
+  assert.equal(id.name, 'blackmagic');
+  assert.deepEqual(id.aliases, ['mac'], 'the hostname is kept as an alias');
+  assert.equal(mac('', '', 'mac.lan').name, 'mac', 'with no ComputerName it falls back to the short hostname');
+  const lin = SA.machineIdentity({ platform: 'linux', hostname: 'box.lan', run: () => '', readFile: () => 'devbox\n' });
+  assert.deepEqual(lin, { name: 'devbox', aliases: ['box'] }, 'Linux: /etc/hostname when hostnamectl has nothing');
+  assert.equal(SA.machineIdentity({ platform: 'linux', hostname: 'box.lan', run: () => 'My Laptop\n' }).name, 'My Laptop');
+  assert.equal(SA.machineIdentity({ platform: 'linux', hostname: '', run: () => '', readFile: () => { throw new Error('x'); } }).name, 'this machine');
+});
+
+test('a renamed hostname is not a different machine: removals stay real, and old pages with either name still match', () => {
+  const b = box('machine');
+  assert.equal(b.run(['--out', 'one.html']).status, 0);
+  const one = b.data('one.html');
+  const write = (name, meta) => fs.writeFileSync(path.join(b.root, name), SA.writePage(fs.readFileSync(SA.TEMPLATE, 'utf8'), { ...one, meta: { ...one.meta, ...meta } }));
+  const id = { name: 'blackmagic', aliases: ['mac'] };
+  assert.ok(SA.sameMachine({ machine: 'blackmagic' }, id), 'history recorded as blackmagic');
+  assert.ok(SA.sameMachine({ machine: 'mac' }, id), 'history recorded as the old hostname');
+  assert.ok(SA.sameMachine({ machine: 'Blackmagic' }, id), 'case does not matter');
+  assert.ok(SA.sameMachine({ machine: 'old', machineAliases: ['mac'] }, id), 'a recorded alias matches');
+  assert.ok(!SA.sameMachine({ machine: 'other-box' }, id));
+  // the real command on this machine: the page it just wrote reads as the same machine, with no note
+  assert.equal(b.run(['--page', 'one.html', '--out', 'two.html']).status, 0);
+  const two = b.data('two.html');
+  assert.equal(two.meta.machine, one.meta.machine);
+  assert.ok(!two.meta.history.at(-1).note, 'no machine-changed note');
+  // a page from a really different machine still says so
+  write('other.html', { machine: 'other-box' });
+  assert.equal(b.run(['--page', 'other.html', '--out', 'three.html']).status, 0);
+  assert.match(b.data('three.html').meta.history.at(-1).note, /the last one read other-box/);
+});
+
 test('skill-audit.toml: optional labels; a typo is an error; tools narrows what is read', () => {
   const ok = box('labels', 'own_marketplaces = ["mine"]\ntools = ["codex"]\n[vendors]\n"Acme" = ["my-skill"]\n[plugin_names]\next-a = "Ext Alpha"\n[departments]\nmy-skill = ["Writing", "Notes"]\n');
   assert.equal(ok.run(['--out', 'n.html']).status, 0);
