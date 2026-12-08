@@ -40,6 +40,11 @@ time zone (`--tz <zone>` for another, `--manual` for Refresh now only), a new se
 the skill runs in a session that can create scheduled tasks, it offers to create it for you. Then the task's id goes
 into the page (`--trigger <id> --url <link>` on the next refresh) so its **Refresh now** button can start it.
 
+The audit names the machine by what you set, not by its hostname, which a router can change (a Mac's `blackmagic` can
+become `mac.lan` after a DHCP change): `scutil --get ComputerName` on macOS, the pretty or static hostname on Linux, the
+short hostname otherwise. The names it also answers to (LocalHostName, the hostname) are saved as aliases in the page, so
+an earlier audit that recorded any of them still counts as the same machine, and a rename never makes skills look removed.
+
 The audit must read the machine it audits, so each run works on that machine: in a session already there, or through
 Remote Control from a cloud session. If the computer is asleep or offline, the run says so in one line and stops.
 The steward itself adds no cron or launchd job; the only schedule is the claude.ai task you can see and delete.
