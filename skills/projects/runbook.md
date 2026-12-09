@@ -91,9 +91,11 @@ this plan (next section). `--all` gives one line per project; `--json` the plan 
 - **`--remove-unpinned`** (5b, D30) removes `ruflo`, `ruv-swarm` and `flow-nexus` launchers that fetch `@latest` from
   `.mcp.json` and the Codex config, as `- mcpServers.<name> (…): removed (keep-off: why)`. A project's own server
   stays, `@latest` or not. A Codex table goes with its sub-tables (its tool approvals).
-- **`--replace-older`** swaps three known older forms for the profile's hook: transport v1 set inline (it overrides
-  `settings.local.json`), `npx agentic-qe hooks <sub>` (an unpinned fetch on every hook) and the `^Task$` matcher
-  (it misses the Agent tool). The plan marks each kept hook it would replace, and shows each replacement as `~ hook`
+- **`--replace-older`** swaps known older forms for the profile's hook: transport v1 set inline (it overrides
+  `settings.local.json`), `npx agentic-qe hooks <sub>` (an unpinned fetch on every hook), the `^Task$` matcher
+  (it misses the Agent tool), and AQE's pre-3.15.25 outcome hooks: a hard-coded `--success`, which 3.15.25 ignores
+  so no outcome is recorded, and no `--from-hook-payload`. A 3.15.20 runtime or older rejects that flag, so take
+  these only on a 3.15.25 runtime or later. The plan marks each kept hook it would replace, and shows each replacement as `~ hook`
   with the reason. Any other older form is still kept. Like every apply: a backup, a receipt and `--rollback`.
 - **Reported, never changed:** keep-off breaks already in the project (`autoAssignOnIdle = true`), and files that
   already show in `git status` (left for the `.gitignore` audit).

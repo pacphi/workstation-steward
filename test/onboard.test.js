@@ -89,6 +89,33 @@ test('mergeHooks with replaceOlder swaps transport v1 inline, npx and ^Task$ for
   assert.ok(without.kept.filter(k => k.replaceable).length === 3);
 });
 
+test('mergeHooks with replaceOlder swaps the pre-3.15.25 --success and payload-less AQE hooks (#1507)', () => {
+  const S = 'node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs"';
+  const have = {
+    PreToolUse: [H(`${S} pre-task --description "$TOOL_INPUT_prompt" --json`, '^(Task|Agent)$')],
+    PostToolUse: [H(`${S} post-edit --file "$TOOL_INPUT_file_path" --success --json`, '^(Write|Edit|MultiEdit)$'),
+      H(`${S} post-command --command "$TOOL_INPUT_command" --success true --json`, '^Bash$')],
+    Stop: [H(`${S} post-route --success true --json`)],
+  };
+  const want = [
+    hook('PreToolUse', '^(Task|Agent)$', `${S} pre-task --description "$TOOL_INPUT_prompt" --from-hook-payload --json`),
+    hook('PostToolUse', '^(Write|Edit|MultiEdit)$', `${S} post-edit --file "$TOOL_INPUT_file_path" --from-hook-payload --json`),
+    hook('PostToolUse', '^Bash$', `${S} post-command --command "$TOOL_INPUT_command" --from-hook-payload --json`),
+    hook('PostToolUseFailure', '^Bash$', `${S} post-command --command "$TOOL_INPUT_command" --from-hook-payload --json`),
+    hook('Stop', '', `${S} post-route --json`),
+  ];
+  const r = O.mergeHooks(have, want, { replaceOlder: true });
+  assert.deepEqual(r.replaced.map(x => x.key), ['aqe-hook.cjs pre-task', 'aqe-hook.cjs post-edit', 'aqe-hook.cjs post-command', 'aqe-hook.cjs post-route']);
+  assert.deepEqual(r.added.map(x => x.event), ['PostToolUseFailure']);
+  assert.doesNotMatch(JSON.stringify(r.next), /--success/);
+  assert.equal(r.next.PostToolUse.reduce((n, g) => n + g.hooks.length, 0), 2, 'replaced, not doubled');
+  const without = O.mergeHooks(have, want);
+  assert.equal(without.replaced.length, 0);
+  assert.equal(without.kept.length, 4);
+  assert.ok(without.kept.every(k => k.replaceable), 'each older form is named as replaceable');
+  assert.deepEqual(without.added.map(x => x.event), ['PostToolUseFailure'], 'the new event is added either way');
+});
+
 test('mergeHooks counts the matcher when the profile splits one key by it (PreCompact manual and auto)', () => {
   const c = 'node .claude/helpers/hook-handler.cjs session-end';
   const r = O.mergeHooks({ PreCompact: [H(c, 'manual')] }, [hook('PreCompact', 'manual', c + ' --m'), hook('PreCompact', 'auto', c + ' --a')]);
