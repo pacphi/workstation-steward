@@ -3,6 +3,13 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.15.0](https://github.com/pacphi/workstation-steward/compare/v0.14.0...v0.15.0) (2026-12-09)
+
+
+### Features
+
+* **projects:** AQE 3.15.25 outcome hooks in the onboarding profile ([#168](https://github.com/pacphi/workstation-steward/issues/168)) ([99db97f](https://github.com/pacphi/workstation-steward/commit/99db97f7c28eb144ae8be785b3943456018bd884))
+
 ## [0.14.0](https://github.com/pacphi/workstation-steward/compare/v0.13.0...v0.14.0) (2026-12-09)
 
 
