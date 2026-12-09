@@ -201,3 +201,8 @@ A snapshot, to make the above concrete. Current values live in `ai-tooling.toml`
 **Since then (2026-10-30):** AQE moved to `3.15.16-local.1` (both patches still apply; agentic-qe#1188 is still open),
 Ruflo to 3.63.5 and Brain to 4.7.21. Ruflo stays an npm -g hybrid on purpose: ruvnet/ruflo#4371 is fixed, but
 `steward sc install-hybrids` backs up every Ruflo policy folder before a version change, and a mise install doesn't.
+
+**Since then (2026-12-09):** AQE 3.15.25 qualified with one patch, `dream-opt-out`. agentic-qe#1188 is still open, but
+`bootstrap-provenance-guard` retired: AQE's own `aqe learning backfill-embeddings` re-embeds unlabelled and
+mismatched rows into the active embedding space, so a repaired store gives the empty-index backfill nothing to mix.
+Stock 3.15.25, with no patches, passed every gate but the dream guard (G6).

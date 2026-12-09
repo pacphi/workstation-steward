@@ -6,7 +6,7 @@ adopted on 2026-10-26 from the 2026-10-21 lane that qualified 3.15.10 (`continua
 read line by line, and their paths now come from `steward.toml` and `ai-tooling.toml`.
 
 ```sh
-ai-tooling/qualify/aqe/run.sh 3.15.16 build     # then smoke, g1, g2, g3g4, g5, g6, g7, g8, receipt
+ai-tooling/qualify/aqe/run.sh 3.15.25 build     # then smoke, g1, g2, g3g4, g5, g6, g7, g8, receipt
 ```
 
 Everything happens in a workspace, `[paths] cache/qualify/aqe-<version>-local.1`:
@@ -41,5 +41,9 @@ keep their own stores, so the next round should include them (`P.effective()`).
 
 The patches (`patches/`) are dropped when upstream supersedes them:
 
-- `bootstrap-provenance-guard`: watch agentic-qe#1188;
-- `dream-opt-out`: keeps the dream engine off in the shared runtime.
+- `dream-opt-out`: keeps the dream engine off in the shared runtime. Upstream has no switch yet: since ADR-094 the
+  kernel starts its own dream scheduler in every long-lived process, and `AQE_WORKERS_ENABLED=false` doesn't stop it.
+
+Retired: `bootstrap-provenance-guard` (agentic-qe#1188, still open), from 3.15.25. It kept the empty-index backfill
+from mixing embedding spaces; repairing each store with AQE's own `aqe learning backfill-embeddings` removes what it
+would mix, so stores are repaired before promotion instead (runbook: *A store repair retires a patch*).
