@@ -143,6 +143,19 @@ When a release fixes something a local patch or workaround covers (each is liste
    `steward sc retire-hybrid <name> <spec>` moves it to mise's `npm:` backend.
 5. Record what retired, and why, in your instance's records.
 
+### A store repair retires a patch
+
+Some patches guard against bad data rather than bad code; repairing the data retires them without an upstream fix.
+`bootstrap-provenance-guard` (agentic-qe#1188) kept the empty-index backfill from loading embeddings with no embedding
+space, or another model's, into the vector index. It retired from 3.15.25, because AQE's own
+`aqe learning backfill-embeddings` re-embeds those rows into the active space. Before you promote a release built
+without it:
+
+1. With the runtime you have now (it still carries the patch), repair every AQE store, worktrees included: back each one
+   up first (an APFS clone of `memory.db` with `-wal` and `-shm`, not held open: `lsof`), then from the project folder
+   run `aqe learning backfill-embeddings --json`. Skip a store that is in use and come back to it.
+2. Promote. A store that was never repaired keeps the risk: repair it before its first start on the new runtime.
+
 ## Brain
 
 Brain has three parts, each updated its own way (D52, [`release-classes.md`](../../docs/release-classes.md)):

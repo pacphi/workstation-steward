@@ -23,9 +23,9 @@ owned_hybrids = ["ruflo", "agentdb"]
 package = "agentic-qe"
 repo = "proffesor-for-testing/agentic-qe"   # GitHub repo whose release notes drift reads
 runtime = "{{AI_TOOLING_ROOT}}/aqe"
-current = "3.15.16-local.1"   # qualified and promoted 2026-10-30 (ai-tooling/qualify/aqe, all 8 gates PASS)
-based_on = "3.15.16"
-patches = ["bootstrap-provenance-guard", "dream-opt-out"]
+current = "3.15.25-local.1"   # qualified 2026-12-09 (ai-tooling/qualify/aqe, all 8 gates PASS)
+based_on = "3.15.25"
+patches = ["dream-opt-out"]   # bootstrap-provenance-guard retired from 3.15.25: stores repaired instead (runbook)
 # What `aqe`, `aqe-mcp` and `agentic-qe` should resolve to, and what project launchers should run.
 bin = "{{AI_TOOLING_ROOT}}/aqe/current/bin"
 
@@ -166,7 +166,7 @@ ruvnet_brain_source = "search_ruvnet only (read-only). ruvnet_cli_run was carrie
 [[retire]]
 what = "AQE hook transport v2 ([aqe] hook_transport, AQE_HOOK_BUNDLE in each project's settings.local.json)"
 when = [
-  "the shared runtime carries no local patches: proffesor-for-testing/agentic-qe#1188 fixed (bootstrap guard) and the dream opt-out shown unnecessary",
+  "the shared runtime carries no local patches: the dream opt-out shown unnecessary or superseded upstream (the bootstrap guard retired from 3.15.25, its stores repaired)",
   "stock AQE qualifies on its own (ai-tooling/qualify/aqe with no patches/), at the version npm:agentic-qe is pinned to",
   "stock AQE run from a hook binds the project's own store (from a subfolder and a worktree) without AQE_PROJECT_ROOT",
 ]
@@ -278,7 +278,7 @@ forbid = ["@latest"]
 # Upstream threads whose resolution changes something here.
 [[watch]]
 issue = "proffesor-for-testing/agentic-qe#1188"
-why = "the bootstrap patch can be dropped once a release fixes the empty-index backfill"
+why = "the empty-index backfill still mixes embedding spaces; the bootstrap patch retired from 3.15.25 because stores are repaired (aqe learning backfill-embeddings), and a fix would protect a store nobody repaired"
 
 [[watch]]
 issue = "vercel-labs/agent-browser#1679"
