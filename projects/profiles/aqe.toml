@@ -1,5 +1,6 @@
 # AQE profile (D18, D24): what onboarding gives a project whose registry entry lists "aqe". Values come from the
-# qualified shared runtime (AQE 3.15.10-local.1: dist/init/phases/07-hooks.js, read 2026-10-25), the migration's
+# qualified shared runtime (AQE 3.15.25-local.1: dist/init/phases/07-hooks.js and dist/init/aqe-tool-outcome-hooks.js,
+# read 2026-12-09), the migration's
 # receipts and ai-tooling/ai-tooling.toml. Adds only; a project's own value wins; the keep-off list wins over all.
 #
 # Not written, because only `aqe init` produces them and onboarding never runs it (aqe-matcher-fix-and-global-
@@ -37,7 +38,10 @@ to = ".claude/agents"
 [settings_local.env]
 AQE_HOOK_BUNDLE = "{{AQE_HOOK_TRANSPORT}}"
 
-# Hooks: exactly what 07-hooks.js generates (already in seconds, after the owner's #654).
+# Hooks: exactly what 07-hooks.js generates (already in seconds, after the owner's #654). From AQE 3.15.25 (#1507) the
+# outcome hooks pass --from-hook-payload and run on PostToolUseFailure too: the CLI reads the outcome from the hook's
+# JSON on stdin and ignores a hard-coded --success. 3.15.20 and older reject --from-hook-payload, so this profile
+# needs a 3.15.25 runtime or later; `--replace-older` swaps the older --success forms (lib/onboard.js REPLACEABLE).
 [[hook]]
 event = "PreToolUse"
 matcher = "^(Write|Edit|MultiEdit)$"
@@ -62,28 +66,50 @@ continueOnError = true
 [[hook]]
 event = "PreToolUse"
 matcher = "^(Task|Agent)$"
-command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" pre-task --description "$TOOL_INPUT_prompt" --json'''
+command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" pre-task --description "$TOOL_INPUT_prompt" --from-hook-payload --json'''
 timeout = 5
 continueOnError = true
 
 [[hook]]
 event = "PostToolUse"
 matcher = "^(Write|Edit|MultiEdit)$"
-command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-edit --file "$TOOL_INPUT_file_path" --success --json'''
+command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-edit --file "$TOOL_INPUT_file_path" --from-hook-payload --json'''
 timeout = 5
 continueOnError = true
 
 [[hook]]
 event = "PostToolUse"
 matcher = "^Bash$"
-command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-command --command "$TOOL_INPUT_command" --success true --json'''
+command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-command --command "$TOOL_INPUT_command" --from-hook-payload --json'''
 timeout = 5
 continueOnError = true
 
 [[hook]]
 event = "PostToolUse"
 matcher = "^(Task|Agent)$"
-command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-task --task-id "$TOOL_RESULT_agent_id" --agent "$TOOL_INPUT_subagent_type" --success true --description "$TOOL_INPUT_prompt" --json'''
+command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-task --task-id "$TOOL_RESULT_agent_id" --agent "$TOOL_INPUT_subagent_type" --description "$TOOL_INPUT_prompt" --from-hook-payload --json'''
+timeout = 5
+continueOnError = true
+
+# The same three after a failed tool call: without them only successes would be learned.
+[[hook]]
+event = "PostToolUseFailure"
+matcher = "^(Write|Edit|MultiEdit)$"
+command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-edit --file "$TOOL_INPUT_file_path" --from-hook-payload --json'''
+timeout = 5
+continueOnError = true
+
+[[hook]]
+event = "PostToolUseFailure"
+matcher = "^Bash$"
+command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-command --command "$TOOL_INPUT_command" --from-hook-payload --json'''
+timeout = 5
+continueOnError = true
+
+[[hook]]
+event = "PostToolUseFailure"
+matcher = "^(Task|Agent)$"
+command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-task --task-id "$TOOL_RESULT_agent_id" --agent "$TOOL_INPUT_subagent_type" --description "$TOOL_INPUT_prompt" --from-hook-payload --json'''
 timeout = 5
 continueOnError = true
 
@@ -113,7 +139,7 @@ continueOnError = true
 
 [[hook]]
 event = "Stop"
-command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-route --success true --json'''
+command = '''node "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/aqe-hook.cjs" post-route --json'''   # Stop sees no task result (#451/#1481): it only sweeps stale sentinels
 timeout = 5
 continueOnError = true
 

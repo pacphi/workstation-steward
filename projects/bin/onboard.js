@@ -56,7 +56,7 @@ function show(p) {
   if (p.manual.length) { console.log(H('manual steps (listed, never run)')); for (const m of p.manual) console.log(`  ${m.tool}: ${m.text}`); }
   const n = a => p.files.filter(f => f.action === a).length;
   const kept = p.files.flatMap(f => f.kept || []);
-  if (kept.length && !opts.replaceOlder && kept.some(k => k.includes('--replace-older'))) console.log('  some kept hooks are older forms --replace-older swaps for the profile\'s (transport v1 inline, npx agentic-qe hooks, ^Task$)');
+  if (kept.length && !opts.replaceOlder && kept.some(k => k.includes('--replace-older'))) console.log('  some kept hooks are older forms --replace-older swaps for the profile\'s (transport v1 inline, npx agentic-qe hooks, ^Task$, the pre-3.15.25 AQE --success and payload-less hooks)');
   if (p.files.some(f => f.path === '.claude/settings.json' && f.action !== 'none')) console.log(`  settings.json changes take effect when Claude Code next starts here, and it asks to trust changed hooks.`);
   console.log(H(`${n('edit')} edit, ${n('create')} create, ${n('pr')} PR (not applied: rollout), ${n('manual')} manual`));
 }
