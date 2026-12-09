@@ -247,8 +247,12 @@ install_hybrids() {
     fi
     # Every dependency it resolves waits out the gate too (npm --before, D89): the cutoff is now minus the gate's
     # days, or just after the pinned version's own publish time when that is newer (a security exception).
+    # A pinned version past the gate is widened to its exact-pinned dependencies too (D89): a few npm lookups, so a timer.
     if [[ "${source}" == "registry" ]]; then
-      before="$(node "${REPO_ROOT}/lib/npmbefore.js" "${STEWARD_POLICY_MIN_RELEASE_AGE_DAYS:-3}" "${name}" "${version}")"
+      quiet "finding the dependency cutoff for ${name}@${version}" \
+        node "${REPO_ROOT}/lib/npmbefore.js" "${STEWARD_POLICY_MIN_RELEASE_AGE_DAYS:-3}" "${name}" "${version}" ||
+        die "${name}@${version}: could not work out npm's --before cutoff"
+      before="${QUIET_OUT}"
     else
       before="$(node "${REPO_ROOT}/lib/npmbefore.js" "${STEWARD_POLICY_MIN_RELEASE_AGE_DAYS:-3}")"
     fi
