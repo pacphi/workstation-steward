@@ -150,10 +150,10 @@
     }
   ],
   "mise": {
-    "version": "2026.12.0",
+    "version": "2026.12.3",
     "sha256": {
-      "arm64": "ab5cb8dda3a172ba8e0fca99b1fa2798195b2a11584b93eea8fc93c807eec240",
-      "x64": "2801676c78603a8ee8aa0850d3ae914767c2e51ef62acdc36046281a337c9d75"
+      "arm64": "a6233fc2a0bec749f10c578c565c1c5a6418b34e905724b671288f69ab3dd21d",
+      "x64": "6bf81f3b5697e84af967aa94ebce9cc848ef5f1975216f19c1f211c6f476a172"
     }
   }
 }
