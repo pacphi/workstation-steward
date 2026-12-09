@@ -3,6 +3,20 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.14.0](https://github.com/pacphi/workstation-steward/compare/v0.13.0...v0.14.0) (2026-12-09)
+
+
+### Features
+
+* **ai-tooling:** retire the AQE bootstrap patch from 3.15.25; stores are repaired instead ([#167](https://github.com/pacphi/workstation-steward/issues/167)) ([8ae428a](https://github.com/pacphi/workstation-steward/commit/8ae428a83942091d372bdc595640e84d4caa8a2b))
+* **release:** the chat-history-cleanup skill as a release zip, and Cast Off's path to it (D108) ([#159](https://github.com/pacphi/workstation-steward/issues/159)) ([706ac2e](https://github.com/pacphi/workstation-steward/commit/706ac2e4694ae8c0b5dcf88dbe959f9c63614c53))
+
+
+### Bug Fixes
+
+* **sc:** cover a pinned release's exact-pinned dependencies in the install-hybrids cutoff ([#165](https://github.com/pacphi/workstation-steward/issues/165)) ([7348c2e](https://github.com/pacphi/workstation-steward/commit/7348c2ea8a5113f8c9325980bbe62ffd9bbc99f9))
+* **skills:** name the machine by its ComputerName in the skill audit ([#163](https://github.com/pacphi/workstation-steward/issues/163)) ([efc3238](https://github.com/pacphi/workstation-steward/commit/efc32388d9313b6fd75a95e73eaecbf77cd10d48))
+
 ## [0.13.0](https://github.com/pacphi/workstation-steward/compare/v0.12.2...v0.13.0) (2026-12-03)
 
 
