@@ -25,6 +25,7 @@ the way it does is in [`architecture.md`](../../docs/architecture.md); the full 
 - [Launcher and project drift](#launcher-and-project-drift)
 - [Hook timeouts in milliseconds](#hook-timeouts-in-milliseconds)
 - [Brain's Codex approvals](#brains-codex-approvals)
+- [What a tool move leaves behind](#what-a-tool-move-leaves-behind)
 - [A guard is missing](#a-guard-is-missing)
 - [Finishing a half-done step](#finishing-a-half-done-step)
 - [Rollback](#rollback)
@@ -199,9 +200,33 @@ with no vetting; the vetted Ruflo approvals are all read-only.
 - **Existing projects:** `steward ai approvals` plans, `--apply` asks once, backs up each `.codex/config.toml`, edits the text (comments
   and order stay), checks that only those keys moved, and writes a receipt; `--rollback <receipt>` undoes it. Untracked files only
   (D6). Restart Codex sessions afterwards.
+- **A server's script** (a `[[codex_server_path]]` entry, D112): for Brain, `[brain] codex_server` is the pinned package through mise's `5` link,
+  not the copy under `~/.cache/ruvnet-brain/codex-marketplace` that Brain's installer wrote and nothing updates. An entry is
+  `server`, `script` (or `script_from`, a policy key), `replaces` (patterns for paths the steward or the installer wrote) and `why`; the
+  engine ships Brain's in `ai-tooling/codex-server-defaults.toml`, and your `ai-tooling.toml` can add one, replace one by `server`, or
+  drop one with `off = true`. The fixer replaces only a path a `replaces` pattern matches; any other path is yours, is kept and is shown
+  as `KEPT`. It won't point at a script that isn't there. Because the link moves with the pin, a repin needs no project edits.
 - **New projects:** the Brain profile (`projects/profiles/brain.toml`) now renders `prompt` and the stable node, even with
   `--no-approvals`, since it restricts rather than grants.
-- **Drift** shows one `codex approvals` line until every project matches.
+- **Drift** shows one `codex approvals` line until every project matches, and a `codex brain server` line that checks the policy's script exists and resolves into the pinned version.
+
+## What a tool move leaves behind
+
+A move (a repin, `brain-spine`, `brain-codex`, `brain-kb`) leaves pieces nothing uses any more. `steward ai cleanup` asks each tool that
+declared a `[[cleanup]]` entry what is safe to move now, plans it, and `--apply` moves it (after one yes) into
+`~/.local/state/workstation-steward/cleanup-<UTC>/<tool>/<class>/`. It never deletes: `--undo <manifest.json>` moves each piece back, and you
+remove the dated folder yourself when you're sure (D113). The engine names no tool; a tool with no entry is never touched.
+
+- **Declaring a tool:** the engine ships entries in `ai-tooling/cleanup-defaults.toml`. In your `ai-tooling.toml`, `[[cleanup]]` adds one or replaces the
+  default with the same name, and `[[cleanup]] name = "<name>" off = true` drops one. An entry is `name`, `when` (a path that must exist), `why`,
+  and `candidates`, a command that prints `{"items": [{"class", "path", "why"}], "keep": [{"path", "why"}]}`. The command comes from the
+  engine's defaults or your config, never from a project file. The tool decides what is safe; the core refuses a path that is not absolute,
+  not below your home folder, missing, listed twice, or the steward's own.
+- **Brain's entry** (`ai-tooling/cleanup/brain.js`): the Codex plugin copy (`~/.cache/ruvnet-brain/codex-marketplace`) once no Codex config reads it
+  and the `brain-codex` move is 7 days old (run `steward ai approvals --apply` first); spine versions that are neither live nor the one before
+  it (Brain's own `--rollback` needs that one); knowledge-base update transactions over 7 days old; the steward's `updater-brain-*` backups over
+  14 days old, keeping the newest 2 of each; a rescued knowledge-base copy over 30 days old.
+- **Not here:** mise's old installs (`steward sc prune` after the soak), the live hook shim `codex-hook.mjs`, and config branches (your call).
 
 ## Launcher and project drift
 

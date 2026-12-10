@@ -1,0 +1,11 @@
+# The engine's shipped [[cleanup]] entries (D113): tools whose leftovers `steward ai cleanup` can move aside. The engine's core
+# (lib/cleanup.js) knows no tool; each entry's `candidates` command prints what is safe to move now and why the rest stays:
+#   { "items": [{ "class": "...", "path": "...", "why": "..." }], "keep": [{ "path": "...", "why": "..." }] }
+# An entry is active only where its `when` path exists. Your ai-tooling.toml can add an entry, replace one with the same name,
+# or drop one with `[[cleanup]] name = "<name>" off = true`. The command runs from the engine's defaults or your config, never
+# from a project file; $STEWARD_ENGINE is the engine's folder.
+[[cleanup]]
+name = "brain"
+when = "~/.cache/ruvnet-brain"
+why = "What a Brain move leaves behind: the Codex plugin copy Brain's installer wrote, spine versions nothing uses, finished knowledge-base update transactions, old updater backups"
+candidates = 'node "$STEWARD_ENGINE/ai-tooling/cleanup/brain.js" --candidates'

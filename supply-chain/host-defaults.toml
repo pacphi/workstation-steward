@@ -114,13 +114,34 @@ all = [
   { file = "~/.config/ruvnet-brain/settings.json", key = "settings.updatePolicy", value = "manual" },
 ]
 
+# Brain's Codex plugin (hooks, skills and its own server) follows the same pin (D111). Codex keeps three user-level pieces for
+# it: the marketplace it reads the plugin from, its own cached copy, and your review of each hook. This moves the first two to
+# the pinned package and puts D55 back (`codex plugin add` turns the plugin on for every project; a project's own
+# .codex/config.toml does that, so the user-level flag goes back to false). Only you can accept the hooks, in Codex.
+# Active only where Codex already holds Brain's plugin. Listed after brain-spine, before brain-kb.
+[[updater]]
+name = "brain-codex"
+class = "gated"
+follows = "npm:ruvnet-brain"   # current when Codex's marketplace and cached copy are at the version `mise current npm:ruvnet-brain` names
+when = "~/.codex/plugins/cache/ruvnet-brain"
+why = "Brain's Codex plugin: Codex reads it from a marketplace folder and runs its own cached copy, so a pin that moves leaves Codex on the old plugin (4.7.6 under Brain 5.5.7). This points the marketplace at the pinned package in mise's install (nothing is copied; Codex records the real path, so it is re-pointed on every move), has `codex plugin add` replace the cache, and puts the user-level plugin flag back to false (D55). Hooks wait for your review in Codex; the steward never accepts them. Qualified in a throwaway CODEX_HOME 2026-12-10 (codex-cli 0.174.0)"
+installed = 'node "$STEWARD_ENGINE/ai-tooling/bin/brain-codex.js" --installed'
+apply = 'node "$STEWARD_ENGINE/ai-tooling/bin/brain-codex.js" --apply {version}'
+require_output = "brain-codex ok"
+backup = ["~/.codex/config.toml", "~/.codex/plugins/cache/ruvnet-brain"]
+[updater.self_update_off]
+all = [
+  { file = "~/.cache/ruvnet-brain/.auto-update-pref", value = "no" },
+  { file = "~/.config/ruvnet-brain/settings.json", key = "settings.updatePolicy", value = "manual" },
+]
+
 [[updater]]
 name = "brain-kb"
 class = "signed_data"
 when = "~/.cache/ruvnet-brain/kb/forge-update.mjs"
-why = "Brain's knowledge base: a new corpus about daily, Ed25519-signed (the key is built into its updater and pinned below), content-addressed (corpus-sha256-<hash>), checked against the gated runtime before it lands; its updater takes only GitHub's releases/latest, so a 3-day gate could never be met. Reviewed 2026-10-29 at runtime 4.7.6"
+why = "Brain's knowledge base: a new corpus about daily, Ed25519-signed (the key is built into its updater and pinned below), content-addressed (corpus-sha256-<hash>), checked against the gated runtime before it lands; its updater takes only GitHub's releases/latest, so a 3-day gate could never be met. Passes --result-file so each applied bundle also records knowledge-signature.json via Brain's writeSignatureRecord() without running Brain's global host installer (D55/D110). Reviewed 2026-12-10 at runtime 5.5.7"
 check = "node ~/.cache/ruvnet-brain/kb/forge-update.mjs --check"   # exit 0 = current, 10 = behind, 2 = offline
-apply = "node ~/.cache/ruvnet-brain/kb/forge-update.mjs --apply"
+apply = '''tmp="$(mktemp "${TMPDIR:-/tmp}/brain-kb-result.XXXXXX")" && trap 'rm -f "$tmp"' EXIT && node ~/.cache/ruvnet-brain/kb/forge-update.mjs --apply --result-file "$tmp" && node -e 'const fs=require("fs"),path=require("path"),os=require("os"),{pathToFileURL}=require("url"),{execFileSync}=require("child_process");(async()=>{const res=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(res.terminalVerdict!=="applied"||!res.bundleSha256)return;const kbDir=path.join(os.homedir(),".cache","ruvnet-brain","kb"),brainHome=path.dirname(kbDir),src=JSON.parse(fs.readFileSync(path.join(kbDir,"SOURCE.json"),"utf8")),p=execFileSync("mise",["where","npm:ruvnet-brain"],{encoding:"utf8"}).trim(),cands=[path.join(p,"node_modules","ruvnet-brain","plugin","scripts","brain-confirmation.mjs"),path.join(p,"lib","node_modules","ruvnet-brain","plugin","scripts","brain-confirmation.mjs")],mod=cands.find(f=>fs.existsSync(f));if(!mod)throw new Error("brain-confirmation.mjs not found under "+p);const{writeSignatureRecord}=await import(pathToFileURL(mod).href);writeSignatureRecord({brainHome,kbDir,bundleSha256:res.bundleSha256,releaseTag:src.corpusReleaseTag||src.releaseTag||null,source:"steward:brain-kb"});console.log("knowledge-signature.json updated for "+(src.corpusReleaseTag||src.releaseTag||"live KB"));})().catch(e=>{console.error(e);process.exit(1);});' "$tmp"'''
 require_output = "source: live release asset"   # refuse its fallback to a pinned or moving source
 backup = ["~/.cache/ruvnet-brain/kb"]           # about 1.4 GB; an APFS clone on macOS, so it costs little space
 self_update_off = { file = "~/.cache/ruvnet-brain/.auto-update-pref", value = "no" }

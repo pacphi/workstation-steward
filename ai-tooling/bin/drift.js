@@ -7,10 +7,12 @@
 //   info   context (ages, upstream state)        ok    matches policy
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const P = require('../../lib/projects.js');
 const HT = require('../../lib/hooktimeouts.js');
 const C = require('../../lib/config.js');
+const Brain = require('../../lib/brain.js');
+const BrainCodex = require('../../lib/braincodex.js');
 const { progress } = require('../../lib/progress.js');
 
 const offline = process.argv.includes('--offline');
@@ -132,20 +134,37 @@ for (const f of policy.guards.auto_update_files) {
 }
 
 // A tool switched on per project only, switched on at user level instead (D55): each profile's [user_off].
-{
-  const F = require('../../lib/profiles.js'), paths = C.load().values.paths;
-  for (const r of F.userOff(F.TOOLS, { claudeDir: paths.claude_dir, codexHome: paths.codex_home })) say(r.level, 'user-level off', r.msg);
-}
+const F = require('../../lib/profiles.js');
+const cfgPaths = C.load().values.paths;
+for (const r of F.userOff(F.TOOLS, { claudeDir: cfgPaths.claude_dir, codexHome: cfgPaths.codex_home })) say(r.level, 'user-level off', r.msg);
 
 const kb = P.untilde(policy.brain.kb_source);
-if (P.exists(kb)) say('info', 'brain', `knowledge base last updated ${fs.statSync(kb).mtime.toISOString().slice(0, 10)} (steward sc upgrade keeps it current: [[updater]] brain-kb, after brain-spine moves the hooks)`);
+const brainMiseVer = P.exists(kb) ? (sh('mise', ['current', 'npm:ruvnet-brain']).match(/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/) || [''])[0] : '';
+const brainOffline = Brain.offlineChecks({ kbSourcePath: kb, claudeDir: cfgPaths.claude_dir, miseVersion: brainMiseVer });
+for (const r of brainOffline.lines) say(r.level, 'brain', r.msg);
+// Brain's Codex plugin against the pin (D111): the marketplace and cache Codex keeps at user level, the user-level flag, the hooks waiting for review
+if (brainMiseVer) for (const r of BrainCodex.driftLines({ codexHome: P.untilde(cfgPaths.codex_home), miseVersion: brainMiseVer, miseDir: BrainCodex.packageDir(brainMiseVer) })) say(r.level, 'brain', r.msg);
 
 st.done(found(results.length));
 
-// Upstream: releases newer than the AQE runtime's base, and watched threads.
+// Upstream: releases newer than the AQE runtime's base, watched threads, and Brain's live doctor.
 st = pg.stage('upstream');
 const before = results.length;
 if (!offline) {
+  if (P.exists(kb)) {
+    st.detail('ruvnet-brain --doctor --json');
+    const brainProfile = F.load('brain');
+    const userOffCodex = Boolean(brainProfile && brainProfile.user_off && (brainProfile.user_off.codex_mcp_servers || []).includes('ruvnet-brain'));
+    const dr = spawnSync('ruvnet-brain', ['--doctor', '--json'], { encoding: 'utf8', timeout: 15000, maxBuffer: 16 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
+    if (dr.error) {
+      const errCode = /** @type {NodeJS.ErrnoException} */ (dr.error).code;
+      const why = errCode === 'ENOENT' ? 'ruvnet-brain not on PATH' : errCode === 'ETIMEDOUT' ? 'timed out after 15s' : dr.error.message;
+      say('WARN', 'brain', `doctor: could not run ruvnet-brain --doctor --json (${why})`);
+    } else {
+      const doc = Brain.parseDoctorJson(dr.stdout);
+      for (const r of Brain.interpretDoctor(doc, { userOffCodex, coveredIds: brainOffline.coveredIds })) say(r.level, 'brain', r.msg);
+    }
+  }
   try {
     st.detail(`npm registry: ${policy.aqe.package}`);
     const t = JSON.parse(sh('curl', ['-fsSL', `https://registry.npmjs.org/${policy.aqe.package}`]) || '{}').time || {};
@@ -189,6 +208,10 @@ const all = P.discover();
 let nth = 0;
 const forbid = policy.launchers.forbid;
 const counts = {};
+const serverPaths = require('../../lib/codexserver.js').load(policy); // [[codex_server_path]]: where each Codex server's script must point (D112)
+for (const w of serverPaths.warnings) say('WARN', 'codex server path', w);
+const brainServer = policy.brain.codex_server ? P.untilde(policy.brain.codex_server) : null; // Brain's own check below: that script resolves to the pinned package
+let codexServerPaths = 0;
 const codexApprovals = { files: 0, settings: 0 }; // Codex MCP settings off the policy ([[codex_prompt]], [[codex_stable_node]], D37)
 const msTimeouts = { files: 0, hooks: 0, tracked: 0 }; // hook timeouts written in milliseconds (lib/hooktimeouts.js)
 for (const f of all) {
@@ -229,6 +252,12 @@ for (const f of all) {
     let n = 0;
     for (const p of policy.codex_prompt || []) { const t = (((cfg.mcp_servers || {})[p.server] || {}).tools || {})[p.tool]; if (t && t.approval_mode !== 'prompt') n++; }
     for (const s of policy.codex_stable_node || []) { const m = (cfg.mcp_servers || {})[s.server]; if (m && m.command === 'node') n++; }
+    // a server's script must be the path its [[codex_server_path]] entry names (D112)
+    for (const e of serverPaths.entries) {
+      const m = (cfg.mcp_servers || {})[e.server];
+      const script = m && Array.isArray(m.args) ? m.args[0] : null;
+      if (script && script !== e.script) { n++; codexServerPaths++; }
+    }
     if (n) { codexApprovals.files++; codexApprovals.settings += n; }
   }
   const hooks = JSON.stringify((settings['.claude/settings.json'] || {}).hooks || {});
@@ -296,8 +325,16 @@ for (const f of all) {
 }
 
 // A Codex tool the policy says must ask is auto-approved, or a server launches a bare node (D37).
-if (codexApprovals.files) say('DRIFT', 'codex approvals', `${codexApprovals.files} project .codex/config.toml file(s) set ${codexApprovals.settings} Codex MCP setting(s) off the policy (Brain's ruvnet_cli_run auto-approved, or a bare node launcher): steward ai approvals`);
+if (codexApprovals.files) say('DRIFT', 'codex approvals', `${codexApprovals.files} project .codex/config.toml file(s) set ${codexApprovals.settings} Codex MCP setting(s) off the policy (Brain's ruvnet_cli_run auto-approved, a bare node launcher${codexServerPaths ? `, ${codexServerPaths} server(s) running a script other than the path the policy names` : ''}): steward ai approvals`);
 else say('ok', 'codex approvals', 'every Codex MCP setting the policy names is as it says');
+// The script the policy names must exist and resolve to the pinned package: mise's `5` link moves only with the pin (D112)
+if (brainServer && brainMiseVer) {
+  let real = null;
+  try { real = require('fs').realpathSync(brainServer); } catch { /* missing or a dangling link */ }
+  if (!real) say('DRIFT', 'codex brain server', `[brain] codex_server ${P.tilde(brainServer)} doesn't exist: Codex projects can't start Brain's server`);
+  else if (!real.includes(`/npm-ruvnet-brain/${brainMiseVer}/`)) say('DRIFT', 'codex brain server', `[brain] codex_server ${P.tilde(brainServer)} resolves to ${P.tilde(real)}, not the mise pin ${brainMiseVer}: the link and the pin disagree`);
+  else say('ok', 'codex brain server', `[brain] codex_server resolves to the pinned package (${brainMiseVer})`);
+}
 
 // Claude Code reads a hook's timeout in seconds; Ruflo writes milliseconds (5000 is 83 minutes).
 if (msTimeouts.files) say('DRIFT', 'hook timeouts', `${msTimeouts.files} project settings file(s) set ${msTimeouts.hooks} hook timeout(s) in milliseconds (the field is seconds; 5000 means 83 minutes): steward ai timeouts`);

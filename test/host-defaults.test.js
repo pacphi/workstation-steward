@@ -58,3 +58,17 @@ test('host defaults: brain-spine follows the mise pin of ruvnet-brain, runs befo
     ['~/.config/ruvnet-brain/settings.json', 'settings.updatePolicy', 'manual'],
   ]);
 });
+
+test('host defaults: brain-kb records knowledge-signature.json from --result-file without running Brain\'s global installer (D55)', () => {
+  const u = defaults.updater.find(x => x.name === 'brain-kb');
+  assert.ok(u, 'brain-kb ships');
+  assert.equal(u.class, 'signed_data');
+  assert.equal(u.require_output, 'source: live release asset');
+  assert.deepEqual(u.backup, ['~/.cache/ruvnet-brain/kb']);
+  for (const token of ['forge-update.mjs --apply --result-file', 'writeSignatureRecord', 'terminalVerdict']) {
+    assert.ok(u.apply.includes(token), `apply includes ${token}`);
+  }
+  for (const forbidden of ['--update', '--force']) {
+    assert.equal(u.apply.includes(forbidden), false, `apply must not invoke ${forbidden}`);
+  }
+});
