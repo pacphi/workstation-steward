@@ -1,0 +1,15 @@
+# The engine's shipped [[codex_server_path]] entries (D112): Codex MCP servers whose script a project's .codex/config.toml must
+# point at the path the policy names. `steward ai approvals` fixes projects and `steward ai drift` checks them; the engine's
+# code names no tool. Your ai-tooling.toml can add an entry, replace one with the same `server`, or drop one with
+# `[[codex_server_path]] server = "<name>" off = true`.
+#   server      [mcp_servers.<server>] in a project's .codex/config.toml
+#   script_from a dotted key in ai-tooling.toml that holds the path (or `script = "<path>"` here)
+#   replaces    regular expressions for paths the steward or the tool's installer wrote; only those are replaced, any other is kept
+[[codex_server_path]]
+server = "ruvnet-brain"
+script_from = "brain.codex_server"
+replaces = [
+  '/\.cache/ruvnet-brain/codex-marketplace/plugin/mcp/server\.mjs$',
+  '/installs/npm-ruvnet-brain/[^/]+/node_modules/ruvnet-brain/plugin/mcp/server\.mjs$',
+]
+why = "Codex runs the version the mise pin names, not the copy Brain's installer left in its cache"

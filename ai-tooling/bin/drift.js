@@ -205,7 +205,9 @@ const all = P.discover();
 let nth = 0;
 const forbid = policy.launchers.forbid;
 const counts = {};
-const brainServer = policy.brain.codex_server ? P.untilde(policy.brain.codex_server) : null; // the script every project's Brain server must run (D112)
+const serverPaths = require('../../lib/codexserver.js').load(policy); // [[codex_server_path]]: where each Codex server's script must point (D112)
+for (const w of serverPaths.warnings) say('WARN', 'codex server path', w);
+const brainServer = policy.brain.codex_server ? P.untilde(policy.brain.codex_server) : null; // Brain's own check below: that script resolves to the pinned package
 let codexServerPaths = 0;
 const codexApprovals = { files: 0, settings: 0 }; // Codex MCP settings off the policy ([[codex_prompt]], [[codex_stable_node]], D37)
 const msTimeouts = { files: 0, hooks: 0, tracked: 0 }; // hook timeouts written in milliseconds (lib/hooktimeouts.js)
@@ -247,10 +249,12 @@ for (const f of all) {
     let n = 0;
     for (const p of policy.codex_prompt || []) { const t = (((cfg.mcp_servers || {})[p.server] || {}).tools || {})[p.tool]; if (t && t.approval_mode !== 'prompt') n++; }
     for (const s of policy.codex_stable_node || []) { const m = (cfg.mcp_servers || {})[s.server]; if (m && m.command === 'node') n++; }
-    // the Brain server's script must be the one the policy names: the mise-pinned package (D112)
-    const bs = (cfg.mcp_servers || {})['ruvnet-brain'];
-    const script = bs && Array.isArray(bs.args) ? bs.args[0] : null;
-    if (brainServer && script && script !== brainServer) { n++; codexServerPaths++; }
+    // a server's script must be the path its [[codex_server_path]] entry names (D112)
+    for (const e of serverPaths.entries) {
+      const m = (cfg.mcp_servers || {})[e.server];
+      const script = m && Array.isArray(m.args) ? m.args[0] : null;
+      if (script && script !== e.script) { n++; codexServerPaths++; }
+    }
     if (n) { codexApprovals.files++; codexApprovals.settings += n; }
   }
   const hooks = JSON.stringify((settings['.claude/settings.json'] || {}).hooks || {});
@@ -318,7 +322,7 @@ for (const f of all) {
 }
 
 // A Codex tool the policy says must ask is auto-approved, or a server launches a bare node (D37).
-if (codexApprovals.files) say('DRIFT', 'codex approvals', `${codexApprovals.files} project .codex/config.toml file(s) set ${codexApprovals.settings} Codex MCP setting(s) off the policy (Brain's ruvnet_cli_run auto-approved, a bare node launcher${codexServerPaths ? `, ${codexServerPaths} Brain server(s) running a script other than ${P.tilde(brainServer)}` : ''}): steward ai approvals`);
+if (codexApprovals.files) say('DRIFT', 'codex approvals', `${codexApprovals.files} project .codex/config.toml file(s) set ${codexApprovals.settings} Codex MCP setting(s) off the policy (Brain's ruvnet_cli_run auto-approved, a bare node launcher${codexServerPaths ? `, ${codexServerPaths} server(s) running a script other than the path the policy names` : ''}): steward ai approvals`);
 else say('ok', 'codex approvals', 'every Codex MCP setting the policy names is as it says');
 // The script the policy names must exist and resolve to the pinned package: mise's `5` link moves only with the pin (D112)
 if (brainServer && brainMiseVer) {

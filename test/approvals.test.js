@@ -135,6 +135,64 @@ test('the Brain server script is not changed to a path that does not exist', () 
   } finally { fs.renameSync(`${SERVER}.away`, SERVER); }
 });
 
+test('server scripts are policy-driven: the code names no server; an owner entry adds another tool, off drops the shipped one, a bad entry is reported', () => {
+  for (const f of ['ai-tooling/bin/approvals.js', 'lib/codexserver.js']) {
+    const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    assert.doesNotMatch(src, /mcp_servers\.ruvnet-brain|'ruvnet-brain'|"ruvnet-brain"|\[brain\]/, `${f} names the Brain server`);
+  }
+  // an instance of its own: the examples plus the owner's entries
+  const inst = path.join(ROOT, 'instance');
+  fs.cpSync(path.join(__dirname, '..', 'examples'), inst, { recursive: true });
+  const other = path.join(ROOT, 'other', 'server.js');
+  fs.mkdirSync(path.dirname(other), { recursive: true });
+  fs.writeFileSync(other, '//');
+  fs.appendFileSync(path.join(inst, 'ai-tooling', 'ai-tooling.toml'), `
+[[codex_server_path]]
+server = "ruvnet-brain"
+off = true
+
+[[codex_server_path]]
+server = "other-tool"
+script = "${other}"
+replaces = ['/old/other-tool/server\\.js$']
+why = "a stand-in tool"
+
+[[codex_server_path]]
+server = "broken"
+why = "no script"
+`);
+  reset();
+  const cfg = (script, name = 'other-tool') => `[mcp_servers.${name}]\ncommand = "/n/bin/node"\nargs = ["${script}"]\nenabled = true\n`;
+  const a = project('a', cfg('/Users/x/old/other-tool/server.js') + cfg(OLD_SCRIPT, 'ruvnet-brain'));
+  const b = project('b', cfg('/Users/x/mine/server.js'));
+  const env = { ...ENV, STEWARD_INSTANCE: inst };
+  const plan = spawnSync(process.execPath, [BIN], { encoding: 'utf8', env });
+  const out = strip(plan.stdout);
+  assert.match(out, /WARN +codex_server_path broken: .*left out/);
+  assert.match(out, /other-tool must run .*server\.js \(a stand-in tool\)/);
+  assert.doesNotMatch(out, /ruvnet-brain must run/);
+  assert.match(out, /apply .*\/a\/\.codex\/config\.toml +other-tool: script .*old\/other-tool\/server\.js → /);
+  assert.match(out, /KEPT .*\/b\/\.codex\/config\.toml +other-tool: args .*mine.* isn't one the steward wrote; kept/);
+  const bBefore = fs.readFileSync(b, 'utf8');
+  assert.equal(spawnSync(process.execPath, [BIN, '--apply'], { encoding: 'utf8', env, input: 'y\n' }).status, 0);
+  const now = fs.readFileSync(a, 'utf8');
+  assert.ok(now.includes(`[mcp_servers.other-tool]\ncommand = "/n/bin/node"\nargs = ["${other}"]`));
+  assert.ok(now.includes(OLD_SCRIPT), 'the shipped Brain entry is off: its server keeps its old script');
+  assert.equal(fs.readFileSync(b, 'utf8'), bBefore);
+});
+
+test('codexserver.merge: script_from reads the policy; the owner replaces by server; a missing key or a bad pattern is reported', () => {
+  const S = require('../lib/codexserver.js');
+  const d = [{ server: 'a', script_from: 'x.y', replaces: ['/old$'], why: 'A' }];
+  let m = S.merge(d, [], { x: { y: '/tmp/p/a.js' } });
+  assert.deepEqual(m.entries.map(e => [e.server, e.script, e.source, e.replaces[0].test('/old')]), [['a', '/tmp/p/a.js', 'default', true]]);
+  m = S.merge(d, [{ server: 'a', script: '/mine.js', replaces: [], why: 'mine' }], {});
+  assert.deepEqual(m.entries.map(e => [e.script, e.source]), [['/mine.js', 'yours']]);
+  m = S.merge(d, [{ server: 'b', script: '/b.js', replaces: ['('], why: 'bad' }], {});
+  assert.deepEqual(m.entries, []);
+  assert.ok(m.warnings.some(w => /a: x\.y is not set in ai-tooling\.toml; left out/.test(w)) && m.warnings.some(w => /b: replaces: \( is not a regular expression/.test(w)));
+});
+
 test('rollback refuses when a file changed since', () => {
   reset();
   const f = project('a', CFG('approve'));
