@@ -51,7 +51,7 @@ steward ai repin --rollback <receipt>   # restore those files (refuses any chang
 steward ai timeouts            # plan: hook timeouts written in milliseconds (the field is seconds), in project settings
 steward ai timeouts --apply    # the same plan, then asks; backs up each file, checks the parse, writes a receipt
 steward ai timeouts --rollback <receipt>   # restore those files (refuses any changed since)
-steward ai approvals           # plan: Codex MCP settings the policy sets (Brain's ruvnet_cli_run must prompt; a stable node, not a bare one)
+steward ai approvals           # plan: Codex MCP settings the policy sets (Brain's ruvnet_cli_run must prompt; a stable node, not a bare one; the server runs the pinned package)
 steward ai approvals --apply   # the same plan, then asks; backs up each file, checks the parse, writes a receipt; --rollback <receipt> undoes it
 steward ai guard               # plan: npx ask rules (D27), git ignore rules (D28), plugin store keys such as ruflo-console's updater off (D29)
 steward ai guard --apply       # the same plan, then asks; backs up, checks the parse, writes a receipt
@@ -93,7 +93,7 @@ files Git doesn't track; tracked files are listed for a PR.
   - AQE hooks without the hook shim;
   - Ruflo without `claudeFlow.daemon.autoStart: false`;
   - hook timeouts written in milliseconds (one summary line; `steward ai timeouts` fixes them);
-  - Codex MCP settings off the policy: an auto-approved `ruvnet_cli_run`, a bare `node` launcher (one summary line; `steward ai approvals` fixes them).
+  - Codex MCP settings off the policy: an auto-approved `ruvnet_cli_run`, a bare `node` launcher, a Brain server script that isn't the pinned package (one summary line; `steward ai approvals` fixes them).
 
   Until a project's decision is confirmed, these use its seed.
 - **Not covered yet:** config files below a project's root (for example `scripts/.mcp.json`), and Codex-side

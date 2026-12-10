@@ -48,8 +48,9 @@ marketplace = "{{AI_TOOLING_ROOT}}/ruflo/marketplaces/1882006a02487590c8c66a7eec
 # supply-chain/host-defaults.toml); drift reports the knowledge base's age only.
 [brain]
 kb_source = "~/.cache/ruvnet-brain/kb/SOURCE.json"
-# The Codex MCP server Brain's installer registers (projects run it with a bare `node`, as the installer does).
-codex_server = "~/.cache/ruvnet-brain/codex-marketplace/plugin/mcp/server.mjs"
+# The Codex MCP server's script: the package mise pins, through its major link (`5` moves with the pin), so Codex runs the
+# version the pin names and not the copy Brain's installer leaves in its cache (D112). `steward ai approvals` fixes projects.
+codex_server = "{{MISE_DATA_DIR}}/installs/npm-ruvnet-brain/5/node_modules/ruvnet-brain/plugin/mcp/server.mjs"
 
 # Stable launch paths the per-tool profiles (projects/profiles/) render into project configs. Version-independent
 # links only (D11, D12): they survive upgrades and prunes. Never mise shims.
