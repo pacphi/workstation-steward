@@ -91,6 +91,29 @@ docker_digests = []
 # through `steward sc audit`, `plan` and `upgrade`. A default is active only where its `when` path exists. Its class
 # says whether it waits for the release-age gate; every class gets a backup and a receipt. A shipped `pin` is reviewed
 # in the engine PR that adds or changes it (test/host-defaults.test.js checks each entry's fields).
+# Brain's hooks (its "spine": ~/.cache/ruvnet-brain/active.json and versions/) follow the ruvnet-brain mise pins, so
+# they move only with a version that passed the gate (or the owner's recorded exception) and never lag the package, as
+# 4.7.21 did under 5.5.6 (D110). Listed before brain-kb, so the knowledge is checked against the new hooks.
+[[updater]]
+name = "brain-spine"
+class = "gated"
+follows = "npm:ruvnet-brain"   # current when the spine is at the version `mise current npm:ruvnet-brain` names
+when = "~/.cache/ruvnet-brain/active.json"
+why = "Brain's hook code: the plugin hooks run versions/<v>/ through active.json, and only update-apply.mjs moves it. 5.5.7 added --from-dir <plugin> --expected-version <v> --non-interactive for package-managed installs (stuinfla/ruvnet-brain#592); it refuses any other version, writes kb/RUNTIME-IDENTITY.json, and keeps --rollback. --no-gc keeps every older version. A move reaches every Brain project at their next hook. Sandbox-qualified 2026-12-10 at 5.5.7 (flip, --doctor, refusal, rollback)"
+installed = "node -p \"require(require('os').homedir() + '/.cache/ruvnet-brain/active.json').version\""
+# the pinned package's plugin folder: mise's npm backend puts it under node_modules/ (aube) or lib/node_modules/ (npm)
+apply = 'p="$(mise where npm:ruvnet-brain@{version})" && for d in "$p/node_modules/ruvnet-brain" "$p/lib/node_modules/ruvnet-brain"; do [ -f "$d/plugin/scripts/update-apply.mjs" ] && exec node "$d/plugin/scripts/update-apply.mjs" --from-dir "$d/plugin" --expected-version {version} --non-interactive --no-gc; done; echo "no ruvnet-brain {version} plugin under $p" >&2; exit 1'
+require_output = "spine flipped"
+backup = ["~/.cache/ruvnet-brain/active.json", "~/.cache/ruvnet-brain/versions", "~/.cache/ruvnet-brain/kb/RUNTIME-IDENTITY.json"]
+
+# Brain's own updater has two switches and both must be off: the pref stops its installs, updatePolicy its background
+# version checks and the "npx ruvnet-brain@latest --update" advice, which skips the gate
+[updater.self_update_off]
+all = [
+  { file = "~/.cache/ruvnet-brain/.auto-update-pref", value = "no" },
+  { file = "~/.config/ruvnet-brain/settings.json", key = "settings.updatePolicy", value = "manual" },
+]
+
 [[updater]]
 name = "brain-kb"
 class = "signed_data"

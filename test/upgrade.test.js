@@ -160,6 +160,19 @@ async function applyWith(p, fails = {}, o = {}) {
   try { code = await apply(p, { script: record, step: record, dry: false, ...o }); } finally { Object.assign(console, keep); }
   return { code, calls, lines: out.join('\n').replace(/\x1b\[[0-9;]*m/g, '').split('\n') };
 }
+test('plan: an updater that follows a mise tool is taken when it differs from the pin, gated or not; nothing when equal (D110)', async () => {
+  const u = (name, extra = {}) => ({ name, why: 'w', follows: `npm:${name}`, installed: `ver-${name}`, apply: 'a {version}', backup: ['b'], ...extra });
+  const c = ctx({
+    'brew --prefix': '/opt/homebrew\n', 'brew list --formula --versions': '', 'brew list --formula --full-name': '', 'brew list --cask --versions': '', 'mise outdated --bump --json': '{}',
+    'bash -c ver-spine': '4.7.21\n', 'mise current npm:spine': '5.5.7\n', 'bash -c ver-same': '1.0.0\n', 'mise current npm:same': '1.0.0\n',
+  });
+  c.policy.updater = [u('spine'), u('same')];
+  const lines = [];
+  const p = await plan(c, { section: () => {}, line: l => lines.push(l), warn: () => {} });
+  assert.deepEqual(p.updaters, ['spine']);
+  assert.deepEqual(lines.filter(l => !l.includes(' mise ')), ['take   spine 4.7.21 -> 5.5.7 (follows npm:spine, pinned in mise)']);
+});
+
 test('plan: a dated updater takes the newest version past the gate, holds an early install and names a newer major (D72)', async () => {
   const t = h => new Date(NOW.getTime() - h * 3600e3).toISOString();
   const u = (name, extra = {}) => ({ name, class: 'gated', why: 'w', installed: `ver-${name}`, released: { npm: 'p' }, apply: 'a {version}', backup: ['b'], ...extra });

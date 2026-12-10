@@ -96,3 +96,19 @@ test('steward ai drift: Brain\'s installer block in the user Codex config shows 
   assert.deepEqual(lines.map((/** @type {any} */ x) => x.level).sort(), ['DRIFT', 'ok', 'ok']);
   assert.match(lines.find((/** @type {any} */ x) => x.level === 'DRIFT').msg, /^brain is switched on per project only, but ~\/\.codex\/config\.toml \[mcp_servers\.ruvnet-brain\] is present/);
 });
+
+test('steward ai drift: Brain\'s knowledge base line names the updaters that keep it current, not an owner-run script (D110)', () => {
+  const inst = path.join(ROOT, 'inst-kb'), dev = path.join(ROOT, 'dev-kb');
+  fs.cpSync(path.join(REPO, 'examples'), inst, { recursive: true });
+  fs.mkdirSync(dev);
+  fs.writeFileSync(path.join(inst, 'steward.toml'), `[projects]\nroots = [${JSON.stringify(dev)}]\n\n[profiles]\nai_tooling = true\nprojects = true\n`);
+  const h = home({ '.cache/ruvnet-brain/kb/SOURCE.json': JSON.stringify({ brainVersion: '5.5.7' }) });
+  /** @type {NodeJS.ProcessEnv} */
+  const env = { ...process.env, HOME: h, STEWARD_INSTANCE: inst, NO_PROGRESS: '1' };
+  for (const k of ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'STEWARD_CONFIG']) delete env[k];
+  const r = spawnSync('node', ['ai-tooling/bin/drift.js', '--offline', '--json'], { cwd: REPO, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  const line = JSON.parse(r.stdout).find((/** @type {any} */ x) => x.area === 'brain');
+  assert.ok(line, 'a brain line');
+  assert.match(line.msg, /^knowledge base last updated \d{4}-\d{2}-\d{2} \(steward sc upgrade keeps it current: \[\[updater\]\] brain-kb, after brain-spine moves the hooks\)$/);
+});

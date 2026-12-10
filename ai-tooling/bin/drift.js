@@ -138,7 +138,7 @@ for (const f of policy.guards.auto_update_files) {
 }
 
 const kb = P.untilde(policy.brain.kb_source);
-if (P.exists(kb)) say('info', 'brain', `knowledge base last updated ${fs.statSync(kb).mtime.toISOString().slice(0, 10)} (update deferred by owner; owner-run script)`);
+if (P.exists(kb)) say('info', 'brain', `knowledge base last updated ${fs.statSync(kb).mtime.toISOString().slice(0, 10)} (steward sc upgrade keeps it current: [[updater]] brain-kb, after brain-spine moves the hooks)`);
 
 st.done(found(results.length));
 

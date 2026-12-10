@@ -44,7 +44,8 @@ current = "0.2.8"
 [ruflo]
 marketplace = "{{AI_TOOLING_ROOT}}/ruflo/marketplaces/1882006a02487590c8c66a7eec8d7504f6af33c3"
 
-# Brain's knowledge-base update is deliberately deferred (owner-run script); drift reports its age only.
+# Brain's knowledge base and hooks are kept current by steward sc upgrade ([[updater]] brain-kb and brain-spine,
+# supply-chain/host-defaults.toml); drift reports the knowledge base's age only.
 [brain]
 kb_source = "~/.cache/ruvnet-brain/kb/SOURCE.json"
 # The Codex MCP server Brain's installer registers (projects run it with a bare `node`, as the installer does).

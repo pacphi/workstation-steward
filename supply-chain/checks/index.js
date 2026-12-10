@@ -251,7 +251,8 @@ const CHECKS = [
         const also = [c.waiting ? `${c.waiting} waits until ${c.waitingClears}` : '', c.major ? `${c.major} is a new major: yours to take` : ''].filter(Boolean).join('; ');
         if (c.state === 'current') out.ok(`${u.name} (${cls}, ${u._source}): up to date${c.installed ? ` at ${c.installed}` : ''}${also ? `; ${also}` : ''}`);
         else if (c.state === 'young') out.held(`${u.name} (${cls}): ${c.out}`, { name: u.name, have: c.installed, note: 'installed early' });
-        else if (c.state === 'unknown') out.info(`${u.name}: its check couldn't tell (${U.dated(u) ? c.out : `exit ${c.status}`})`);
+        else if (c.state === 'unknown') out.info(`${u.name}: its check couldn't tell (${U.dated(u) || U.follows(u) ? c.out : `exit ${c.status}`})`);
+        else if (U.follows(u)) out.action(`${u.name}: ${c.out}`, { fix: FIX.upgrade, name: u.name, have: c.installed, want: c.target, note: `follows ${u.follows}` });
         else if (cls === 'gated' && U.dated(u)) out.action(`${u.name}: ${c.out}`, { fix: FIX.upgrade, name: u.name, have: c.installed, want: c.target, note: 'gated, dated' });
         else if (cls === 'gated') out.held(`${u.name} (gated): behind; a declared source has no release date, so it waits for you`, { name: u.name, note: 'gated' });
         else out.action(`${u.name}: behind (${cls}: ${U.SKIPS[cls]})`, { fix: FIX.upgrade, name: u.name, note: cls });
