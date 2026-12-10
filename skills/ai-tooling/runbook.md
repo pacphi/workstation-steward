@@ -199,9 +199,13 @@ with no vetting; the vetted Ruflo approvals are all read-only.
 - **Existing projects:** `steward ai approvals` plans, `--apply` asks once, backs up each `.codex/config.toml`, edits the text (comments
   and order stay), checks that only those keys moved, and writes a receipt; `--rollback <receipt>` undoes it. Untracked files only
   (D6). Restart Codex sessions afterwards.
+- **The server's script** (`[brain] codex_server`, D112): each project's `ruvnet-brain` server runs the pinned package through mise's `5` link,
+  not the copy under `~/.cache/ruvnet-brain/codex-marketplace` that Brain's installer wrote and nothing updates. The fixer
+  replaces only a path the steward or the installer wrote; any other path is yours, is kept and is shown as `KEPT`. It won't
+  point at a script that isn't there. Because the link moves with the pin, a repin needs no project edits.
 - **New projects:** the Brain profile (`projects/profiles/brain.toml`) now renders `prompt` and the stable node, even with
   `--no-approvals`, since it restricts rather than grants.
-- **Drift** shows one `codex approvals` line until every project matches.
+- **Drift** shows one `codex approvals` line until every project matches, and a `codex brain server` line that checks the policy's script exists and resolves into the pinned version.
 
 ## Launcher and project drift
 
