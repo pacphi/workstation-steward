@@ -286,3 +286,83 @@ test('apply (dated): a sha256 that is not the vendor\'s puts the link back; no m
   assert.equal(fs.readdirSync(path.join(ROOT, 'state', 'backups')).length, before);
   assert.equal(await U.apply({ ...u, released: undefined, check: 'true' }, { newDir }), 1, 'gated without dates: still refused');
 });
+
+// An entry that follows a mise tool (D110): its runtime moves to exactly the version mise has pinned for the tool,
+// in the same run. The stand-in keeps its version in a file; `set.sh <v>` writes it, as Brain's update-apply moves the spine
+function follower(have = '4.7.21') {
+  const dir = path.join(ROOT, `follower-${++n}`);
+  fs.mkdirSync(path.join(dir, 'versions'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'active'), `${have}\n`);
+  fs.writeFileSync(path.join(dir, 'set.sh'), `#!/bin/bash
+cd "$(dirname "$0")"
+[[ -n "$FAIL" ]] && exit 3
+mkdir -p "versions/$1" && printf '%s\\n' "$1" > active
+echo "spine flipped: -> $1"
+`);
+  fs.chmodSync(path.join(dir, 'set.sh'), 0o755);
+  return {
+    dir,
+    u: {
+      name: `follower-${n}`, why: 'test', follows: 'npm:tool', installed: `cat ${dir}/active`,
+      apply: `${dir}/set.sh {version}`, require_output: 'spine flipped', backup: [path.join(dir, 'active'), path.join(dir, 'versions')],
+    },
+  };
+}
+// reads(dir, pin) — the stand-in runner: `installed` from the real file (so the check after the apply sees the change),
+// and `mise current npm:tool` answering pin
+const followReads = (dir, pin) => (cmd, args = []) => {
+  if (cmd === 'bash') return Promise.resolve({ status: 0, stdout: fs.readFileSync(path.join(dir, 'active'), 'utf8') });
+  if (cmd === 'mise' && args.join(' ') === 'current npm:tool') return Promise.resolve(pin === null ? { status: 1, stdout: '' } : { status: 0, stdout: `${pin}\n` });
+  return Promise.resolve({ status: 1, stdout: '' });
+};
+
+test('problems: an entry that follows a mise tool needs installed and {version} in apply, no check, and not released too', () => {
+  assert.deepEqual(U.problems(follower().u), []);
+  assert.deepEqual(U.problems({ name: 'x', why: 'w', follows: 'npm:tool', apply: 'a', backup: ['b'] }), ['no installed', 'an apply that follows a tool must say {version}']);
+  assert.deepEqual(U.problems({ ...follower().u, released: { npm: 'tool' } }), ['follows and released can\'t both be set: one says where the version comes from']);
+  assert.deepEqual(U.problems({ ...follower().u, follows: '' }), ['follows must name a mise tool, such as "npm:ruvnet-brain"']);
+});
+
+test('follows: behind when the installed version is not the one mise has pinned (either way); current when equal; unknown when either is unreadable', async () => {
+  const { dir, u } = follower('4.7.21');
+  assert.equal(U.follows(u), true);
+  assert.deepEqual(await U.check(u, followReads(dir, '5.5.7')), { state: 'behind', installed: '4.7.21', target: '5.5.7', out: '4.7.21 -> 5.5.7 (follows npm:tool, pinned in mise)' });
+  assert.equal((await U.check(u, followReads(dir, '4.7.21'))).state, 'current');
+  assert.deepEqual(await U.check(u, followReads(dir, '4.7.6')), { state: 'behind', installed: '4.7.21', target: '4.7.6', out: '4.7.21 -> 4.7.6 (follows npm:tool, pinned in mise)' }, 'a pin moved back is followed back');
+  assert.equal((await U.check(u, followReads(dir, null))).state, 'unknown');
+  fs.writeFileSync(path.join(dir, 'active'), '');
+  assert.equal((await U.check(u, followReads(dir, '5.5.7'))).state, 'unknown');
+});
+
+test('apply (follows): gated, yet taken: the pin already passed the gate; backs up, moves to the pin, checks the output; rollback puts it back', async () => {
+  const { dir, u } = follower('4.7.21');
+  fs.mkdirSync(path.join(dir, 'versions', '4.7.21'));
+  assert.equal(await U.apply(u, { newDir, run: followReads(dir, '5.5.7') }), 0);
+  const d = lastDir();
+  const rc = receiptIn(d);
+  assert.deepEqual([rc.kind, rc.from, rc.to, rc.outcome, rc.after], ['updater-gated', '4.7.21', '5.5.7', 'applied', '5.5.7']);
+  assert.equal(fs.readFileSync(path.join(dir, 'active'), 'utf8'), '5.5.7\n');
+  assert.equal(await U.apply(u, { newDir, run: followReads(dir, '5.5.7') }), 0, 'current: nothing to do');
+  assert.equal(await U.rollback(d, { ask: async () => true }), 0);
+  assert.equal(fs.readFileSync(path.join(dir, 'active'), 'utf8'), '4.7.21\n');
+  assert.ok(!fs.existsSync(path.join(dir, 'versions', '5.5.7')), 'versions/ is put back as it was');
+  const before = fs.readdirSync(path.join(ROOT, 'state', 'backups')).length;
+  assert.equal(await U.apply(u, { newDir, run: followReads(dir, null) }), 1, 'no pin: refused before any copy');
+  assert.equal(await U.apply({ ...u, backup: [path.join(dir, 'missing')] }, { newDir, run: followReads(dir, '5.5.7') }), 1, 'nothing to back up: refused');
+  assert.equal(fs.readdirSync(path.join(ROOT, 'state', 'backups')).length, before);
+});
+
+test('selfUpdate: { all = [...] } holds only when every switch does, and names the ones that don\'t', () => {
+  const pref = path.join(ROOT, 'auto-update-pref'), settings = path.join(ROOT, 'brain-settings.json');
+  fs.writeFileSync(pref, 'no\n');
+  fs.writeFileSync(settings, JSON.stringify({ settings: { updatePolicy: 'manual' } }));
+  const u = { self_update_off: { all: [{ file: pref, value: 'no' }, { file: settings, key: 'settings.updatePolicy', value: 'manual' }] } };
+  assert.equal(U.selfUpdate(u).ok, true);
+  fs.writeFileSync(settings, JSON.stringify({ settings: {} }));
+  assert.deepEqual(U.selfUpdate(u), { ok: false, have: `${settings} settings.updatePolicy = unset`, where: `${settings} settings.updatePolicy`, want: `${settings} settings.updatePolicy = manual` });
+  fs.writeFileSync(settings, JSON.stringify({ settings: { updatePolicy: 'manual' } }));
+  fs.writeFileSync(pref, 'yes\n');
+  assert.equal(U.selfUpdate(u).ok, false);
+  assert.deepEqual(U.problems({ name: 'x', why: 'w', check: 'c', apply: 'a', backup: ['b'], self_update_off: { all: [] } }), ['self_update_off all = [...] needs at least one switch']);
+  assert.deepEqual(U.problems({ name: 'x', why: 'w', check: 'c', apply: 'a', backup: ['b'], self_update_off: { all: [{ file: 'f' }] } }), ['self_update_off needs file and value']);
+});

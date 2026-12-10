@@ -120,7 +120,9 @@ async function plan(ctx, out) {
     const c = await U.check(u, ctx.run, { minDays: cls === 'gated' ? ctx.cfg.policy.min_release_age_days : 0, now: ctx.now });
     if (c.state === 'current') { if (c.major) out.line(`skip   ${u.name} ${c.installed} -> ${c.major} (major: yours to take, by hand)`); continue; }
     if (c.state === 'young') out.line(`hold   ${u.name} (${c.out})`);
-    else if (c.state === 'unknown') out.line(`skip   ${u.name} (its check couldn't tell: ${U.dated(u) ? c.out : `exit ${c.status}`})`);
+    else if (c.state === 'unknown') out.line(`skip   ${u.name} (its check couldn't tell: ${U.dated(u) || U.follows(u) ? c.out : `exit ${c.status}`})`);
+    // one that follows a mise tool moves to the pin in the same run: the pin passed the gate before mise installed it (D110)
+    else if (U.follows(u)) { p.updaters.push(u.name); out.line(`take   ${u.name} ${c.out}`); }
     else if (cls === 'gated' && U.dated(u)) { p.updaters.push(u.name); out.line(`take   ${u.name} ${c.installed} -> ${c.target} (gated: past the ${ctx.cfg.policy.min_release_age_days}-day wait)`); }
     else if (cls === 'gated') out.line(`hold   ${u.name} (gated: a declared source has no release date; apply it yourself after review)`);
     else { p.updaters.push(u.name); out.line(`take   ${u.name} (${cls}: ${U.SKIPS[cls]})`); }

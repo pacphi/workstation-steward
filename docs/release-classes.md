@@ -1,11 +1,12 @@
 # Release classes: what may skip the release-age gate
 
-![Revision 4](https://img.shields.io/badge/Revision-4-green) ![Revised 2026-11-02](https://img.shields.io/badge/Revised-2026--11--02-green)
+![Revision 5](https://img.shields.io/badge/Revision-5-green) ![Revised 2026-12-10](https://img.shields.io/badge/Revised-2026--12--10-green)
 
 > [!NOTE]
 > **Built (D52)**, with the weekly upstream watch and the maintainer runbook. The code is `lib/updaters.js`, and the
 > watch is `tools/upstream-watch.js`; the schema by example is in `examples/supply-chain/host.toml`. **Dated sources
-> (D72)** let a `gated` one be applied too; Claude Code's native build is the first.
+> (D72)** let a `gated` one be applied too; Claude Code's native build is the first. **Following sources (D110)** move
+> with a mise pin; Brain's hooks are the first.
 
 The steward holds every new release for the release-age gate (`[policy] min_release_age_days`, 3 days by default) and
 keeps old installs for the soak after a change. Two exceptions exist today, each a special case: `always_current`
@@ -133,13 +134,52 @@ self_update_off = [
 The release dates and the bytes come from two places (npm and Anthropic's download host), so one of them being wrong
 doesn't decide alone. The receipt records `from`, `to` and the sha256 both ways.
 
+## A following source: the mise pin decides
+
+Some tools keep a second copy of their code outside the package mise installs, and only their own command moves it.
+Brain is one: its plugin hooks run `~/.cache/ruvnet-brain/versions/<v>/`, chosen by `active.json` (its "spine"), and
+only `update-apply.mjs` moves that. Installed through mise, nothing ever moved it, so the hooks stayed at 4.7.21 under a
+5.5.6 package. A **following** `[[updater]]` ties such a copy to a mise pin:
+
+```toml
+[[updater]]                            # in the engine's host-defaults.toml
+name = "brain-spine"
+class = "gated"
+follows = "npm:ruvnet-brain"           # the version is the one `mise current npm:ruvnet-brain` names
+when = "~/.cache/ruvnet-brain/active.json"
+installed = "node -p \"require(require('os').homedir() + '/.cache/ruvnet-brain/active.json').version\""
+apply = '… update-apply.mjs --from-dir <the pinned package>/plugin --expected-version {version} --non-interactive --no-gc'
+require_output = "spine flipped"
+backup = ["~/.cache/ruvnet-brain/active.json", "~/.cache/ruvnet-brain/versions", "~/.cache/ruvnet-brain/kb/RUNTIME-IDENTITY.json"]
+
+[updater.self_update_off]
+all = [
+  { file = "~/.cache/ruvnet-brain/.auto-update-pref", value = "no" },
+  { file = "~/.config/ruvnet-brain/settings.json", key = "settings.updatePolicy", value = "manual" },
+]
+```
+
+- **Which version:** exactly the pinned one. It is behind whenever `installed` differs from the pin, in either direction,
+  so a pin moved back is followed back. No gate is counted here: the pin passed it (or your recorded exception let it
+  in) before mise installed it. `steward sc plan` takes it in the same run as the tool, and `steward sc audit` names it
+  when the two disagree.
+- **`{version}`** is the pin, filled in `apply`; `{installed}` the version in use. `check` and `released` aren't used, and
+  `follows` with `released` is refused: only one may say where the version comes from.
+- **`backup`** is copied first, as for `signed_data` and dated entries: a path that isn't there refuses the apply.
+- **Order:** entries run in the order they are listed. `brain-spine` comes before `brain-kb`, so the knowledge base is
+  checked against the hooks that will read it.
+- **`self_update_off`** may be `{ all = [...] }`: every switch in it must hold. Brain has two, and they stop different
+  things: `.auto-update-pref` its installs, `updatePolicy` its background version checks and the
+  `npx ruvnet-brain@latest --update` advice, which would skip the gate. A list may mix both forms; any one group holding
+  is enough.
+
 ## Keeping shipped defaults current
 
 A shipped pin is only as good as the maintainer's notice of a change upstream. Four layers:
 
 | Layer | What it catches | When |
 | --- | --- | --- |
-| A schema test (`test/host-defaults.test.js`) | a shipped `[[updater]]` missing `why`, `when`, `require_output` (a dated one: `verify`) or `backup`, a `signed_data` one without a `pin`, an unknown class | every engine PR |
+| A schema test (`test/host-defaults.test.js`) | a shipped `[[updater]]` missing `why`, `when`, `require_output` (a dated one: `verify`) or `backup`, a `signed_data` one without a `pin`, an unknown class, `brain-spine` out of order with `brain-kb` | every engine PR |
 | An upstream watch (`.github/workflows/upstream-watch.yml`, a scheduled GitHub workflow in the engine repo, read-only) | each shipped `pin` with a `watch` URL: fetch it, apply `match`, compare the hash; on a change it opens or updates an issue labelled `owner-decision` | weekly |
 | Field reports | `steward sc audit` on any machine: a pin mismatch says the key changed and the engine's default may be behind | whenever it runs |
 | A maintainer runbook ([`maintainers.md`](maintainers.md#a-shipped-default-changed-upstream)) | confirm the change from the publisher's own release notes or announcement, update the pin in a PR, release; the gate then delays it like any engine change | when either of the two above fires |
@@ -149,8 +189,8 @@ A shipped pin is only as good as the maintainer's notice of a change upstream. F
 | Part | Class | How it updates |
 | --- | --- | --- |
 | `ruvnet-brain` CLI (`npm:ruvnet-brain` in mise) | `gated` | a mise pin, through Renovate (an `ai-tooling` PR when ticked) |
-| Brain's runtime (plugin and hooks in `~/.cache/ruvnet-brain`) | `gated` | the pinned CLI's installer, for a `v…` release past the gate |
-| Brain's knowledge base (`kb/`) | `signed_data` | the `[[updater]]` above, through `steward sc upgrade` |
+| Brain's runtime (plugin and hooks in `~/.cache/ruvnet-brain`) | `gated`, following `npm:ruvnet-brain` | the `brain-spine` `[[updater]]` above, to the mise pin, through `steward sc upgrade` |
+| Brain's knowledge base (`kb/`) | `signed_data` | the `brain-kb` `[[updater]]`, after `brain-spine`, through `steward sc upgrade` |
 
 ## Compatibility
 
@@ -158,7 +198,9 @@ A shipped pin is only as good as the maintainer's notice of a change upstream. F
 `always_current` and `exception` classes. The `[[updater]]` table is new; an older engine ignores it (an unknown
 table), so it can't skip a gate it doesn't know about. A dated entry (D72) in your own `host.toml` is left out by an
 engine before D72, with a warning (it has no `check`), and a list of `self_update_off` switches reads there as one that
-isn't off; the shipped `claude-code` default arrives with the engine that reads it.
+isn't off; the shipped `claude-code` default arrives with the engine that reads it. A following entry (D110), or a
+`self_update_off = { all = [...] }`, in your own `host.toml` is left out by an engine before D110, with a warning (it
+has no `check`, or a switch with no `file`); the shipped `brain-spine` default arrives with the engine that reads it.
 
 ## Decided
 

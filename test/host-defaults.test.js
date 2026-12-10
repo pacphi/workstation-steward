@@ -44,3 +44,17 @@ test('host defaults: shipped names are unique, so [off] and yours replace exactl
   const names = defaults.updater.map(u => u.name);
   assert.equal(new Set(names).size, names.length);
 });
+
+test('host defaults: brain-spine follows the mise pin of ruvnet-brain, runs before brain-kb, never deletes old versions, and needs both of Brain\'s switches off (D110)', () => {
+  const names = defaults.updater.map(u => u.name);
+  const u = defaults.updater.find(x => x.name === 'brain-spine');
+  assert.ok(u, 'brain-spine ships');
+  assert.ok(names.indexOf('brain-spine') < names.indexOf('brain-kb'), 'the hooks move before the knowledge is checked against them');
+  assert.deepEqual([u.class, u.follows, U.follows(u), U.dated(u)], ['gated', 'npm:ruvnet-brain', true, false]);
+  for (const flag of ['--from-dir', '--expected-version {version}', '--non-interactive', '--no-gc']) assert.ok(u.apply.includes(flag), `apply says ${flag}`);
+  assert.deepEqual(u.backup, ['~/.cache/ruvnet-brain/active.json', '~/.cache/ruvnet-brain/versions', '~/.cache/ruvnet-brain/kb/RUNTIME-IDENTITY.json']);
+  assert.deepEqual(u.self_update_off.all.map(o => [o.file, o.key, o.value]), [
+    ['~/.cache/ruvnet-brain/.auto-update-pref', undefined, 'no'],
+    ['~/.config/ruvnet-brain/settings.json', 'settings.updatePolicy', 'manual'],
+  ]);
+});
