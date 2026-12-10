@@ -7,10 +7,11 @@
 //   info   context (ages, upstream state)        ok    matches policy
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const P = require('../../lib/projects.js');
 const HT = require('../../lib/hooktimeouts.js');
 const C = require('../../lib/config.js');
+const Brain = require('../../lib/brain.js');
 const { progress } = require('../../lib/progress.js');
 
 const offline = process.argv.includes('--offline');
@@ -132,20 +133,35 @@ for (const f of policy.guards.auto_update_files) {
 }
 
 // A tool switched on per project only, switched on at user level instead (D55): each profile's [user_off].
-{
-  const F = require('../../lib/profiles.js'), paths = C.load().values.paths;
-  for (const r of F.userOff(F.TOOLS, { claudeDir: paths.claude_dir, codexHome: paths.codex_home })) say(r.level, 'user-level off', r.msg);
-}
+const F = require('../../lib/profiles.js');
+const cfgPaths = C.load().values.paths;
+for (const r of F.userOff(F.TOOLS, { claudeDir: cfgPaths.claude_dir, codexHome: cfgPaths.codex_home })) say(r.level, 'user-level off', r.msg);
 
 const kb = P.untilde(policy.brain.kb_source);
-if (P.exists(kb)) say('info', 'brain', `knowledge base last updated ${fs.statSync(kb).mtime.toISOString().slice(0, 10)} (steward sc upgrade keeps it current: [[updater]] brain-kb, after brain-spine moves the hooks)`);
+const brainMiseVer = P.exists(kb) ? (sh('mise', ['current', 'npm:ruvnet-brain']).match(/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/) || [''])[0] : '';
+const brainOffline = Brain.offlineChecks({ kbSourcePath: kb, claudeDir: cfgPaths.claude_dir, miseVersion: brainMiseVer });
+for (const r of brainOffline.lines) say(r.level, 'brain', r.msg);
 
 st.done(found(results.length));
 
-// Upstream: releases newer than the AQE runtime's base, and watched threads.
+// Upstream: releases newer than the AQE runtime's base, watched threads, and Brain's live doctor.
 st = pg.stage('upstream');
 const before = results.length;
 if (!offline) {
+  if (P.exists(kb)) {
+    st.detail('ruvnet-brain --doctor --json');
+    const brainProfile = F.load('brain');
+    const userOffCodex = Boolean(brainProfile && brainProfile.user_off && (brainProfile.user_off.codex_mcp_servers || []).includes('ruvnet-brain'));
+    const dr = spawnSync('ruvnet-brain', ['--doctor', '--json'], { encoding: 'utf8', timeout: 15000, maxBuffer: 16 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
+    if (dr.error) {
+      const errCode = /** @type {NodeJS.ErrnoException} */ (dr.error).code;
+      const why = errCode === 'ENOENT' ? 'ruvnet-brain not on PATH' : errCode === 'ETIMEDOUT' ? 'timed out after 15s' : dr.error.message;
+      say('WARN', 'brain', `doctor: could not run ruvnet-brain --doctor --json (${why})`);
+    } else {
+      const doc = Brain.parseDoctorJson(dr.stdout);
+      for (const r of Brain.interpretDoctor(doc, { userOffCodex, coveredIds: brainOffline.coveredIds })) say(r.level, 'brain', r.msg);
+    }
+  }
   try {
     st.detail(`npm registry: ${policy.aqe.package}`);
     const t = JSON.parse(sh('curl', ['-fsSL', `https://registry.npmjs.org/${policy.aqe.package}`]) || '{}').time || {};
