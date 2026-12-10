@@ -3,6 +3,21 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.16.1](https://github.com/pacphi/workstation-steward/compare/v0.16.0...v0.16.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ai-tooling:** fix and check each Codex server's script path per project, by policy ([#178](https://github.com/pacphi/workstation-steward/issues/178)) ([8ed11bb](https://github.com/pacphi/workstation-steward/commit/8ed11bbb3ca152cb825b248cc61076296f221d41))
+* **ai-tooling:** move Brain's Codex plugin with the mise pin, as one gated step ([#177](https://github.com/pacphi/workstation-steward/issues/177)) ([358eb45](https://github.com/pacphi/workstation-steward/commit/358eb45f9310e2ce8a703070f3bac0a3a7cc3d26))
+* **ai-tooling:** move what a tool's move leaves behind, for tools that opt in, with a plan and an undo ([#179](https://github.com/pacphi/workstation-steward/issues/179)) ([ca87040](https://github.com/pacphi/workstation-steward/commit/ca87040644b9e5d09591cda986fb0950ae33467f))
+* **ai-tooling:** record Brain KB signatures and check Brain health in drift ([#176](https://github.com/pacphi/workstation-steward/issues/176)) ([7e2ac45](https://github.com/pacphi/workstation-steward/commit/7e2ac45981f9e0479a955f94052dd565725769e8))
+
+
+### Documentation
+
+* **examples:** the AI tooling add-on's tools and more, commented out, with what each needed ([#172](https://github.com/pacphi/workstation-steward/issues/172)) ([9c90c1d](https://github.com/pacphi/workstation-steward/commit/9c90c1daf6fe5653a10f8121cccef6c64f033b54))
+
 ## [0.16.0](https://github.com/pacphi/workstation-steward/compare/v0.15.0...v0.16.0) (2026-12-10)
 
 
