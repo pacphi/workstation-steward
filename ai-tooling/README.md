@@ -73,6 +73,8 @@ files Git doesn't track; tracked files are listed for a PR.
   - hybrid receipts;
   - `CLAUDE_FLOW_AUTO_UPDATE=false`;
   - the Brain knowledge base's age;
+  - Brain's Codex plugin against the mise pin: the marketplace Codex reads it from, its cached copy, a user-level flag
+    or server block that turns it on everywhere (D55), and how many hooks wait for your review in Codex (D111);
   - a tool switched on per project only that is on at user level instead: Brain's Claude plugin, Codex plugin or
     Codex MCP server, or a Ruflo Claude plugin, in `~/.claude/settings.json` or `~/.codex/config.toml` (D55; the
     `[user_off]` table in each profile);
