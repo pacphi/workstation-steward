@@ -114,6 +114,27 @@ all = [
   { file = "~/.config/ruvnet-brain/settings.json", key = "settings.updatePolicy", value = "manual" },
 ]
 
+# Brain's Codex plugin (hooks, skills and its own server) follows the same pin (D111). Codex keeps three user-level pieces for
+# it: the marketplace it reads the plugin from, its own cached copy, and your review of each hook. This moves the first two to
+# the pinned package and puts D55 back (`codex plugin add` turns the plugin on for every project; a project's own
+# .codex/config.toml does that, so the user-level flag goes back to false). Only you can accept the hooks, in Codex.
+# Active only where Codex already holds Brain's plugin. Listed after brain-spine, before brain-kb.
+[[updater]]
+name = "brain-codex"
+class = "gated"
+follows = "npm:ruvnet-brain"   # current when Codex's marketplace and cached copy are at the version `mise current npm:ruvnet-brain` names
+when = "~/.codex/plugins/cache/ruvnet-brain"
+why = "Brain's Codex plugin: Codex reads it from a marketplace folder and runs its own cached copy, so a pin that moves leaves Codex on the old plugin (4.7.6 under Brain 5.5.7). This points the marketplace at the pinned package in mise's install (nothing is copied; Codex records the real path, so it is re-pointed on every move), has `codex plugin add` replace the cache, and puts the user-level plugin flag back to false (D55). Hooks wait for your review in Codex; the steward never accepts them. Qualified in a throwaway CODEX_HOME 2026-12-10 (codex-cli 0.174.0)"
+installed = 'node "$STEWARD_ENGINE/ai-tooling/bin/brain-codex.js" --installed'
+apply = 'node "$STEWARD_ENGINE/ai-tooling/bin/brain-codex.js" --apply {version}'
+require_output = "brain-codex ok"
+backup = ["~/.codex/config.toml", "~/.codex/plugins/cache/ruvnet-brain"]
+[updater.self_update_off]
+all = [
+  { file = "~/.cache/ruvnet-brain/.auto-update-pref", value = "no" },
+  { file = "~/.config/ruvnet-brain/settings.json", key = "settings.updatePolicy", value = "manual" },
+]
+
 [[updater]]
 name = "brain-kb"
 class = "signed_data"

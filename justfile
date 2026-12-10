@@ -34,6 +34,7 @@ lint:
     node --check lib/offboard.js
     node --check lib/profiles.js
     node --check lib/brain.js
+    node --check lib/braincodex.js
     node --check lib/reconcile.js
     node --check projects/bin/reconcile.js
     node --check tools/known-units.js
@@ -60,6 +61,7 @@ lint:
     node --check ai-tooling/bin/timeouts.js
     node --check ai-tooling/bin/approvals.js
     node --check lib/codexserver.js
+    node --check ai-tooling/bin/brain-codex.js
     node --check lib/localedit.js
     node --check lib/hooktimeouts.js
     node --check lib/write.js
