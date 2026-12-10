@@ -3,6 +3,13 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.16.0](https://github.com/pacphi/workstation-steward/compare/v0.15.0...v0.16.0) (2026-12-10)
+
+
+### Features
+
+* **updaters:** an [[updater]] that follows a mise pin, and Brain's hooks as the first (D110) ([#170](https://github.com/pacphi/workstation-steward/issues/170)) ([18753f4](https://github.com/pacphi/workstation-steward/commit/18753f492e97a0e3201202d0820d8618e1e63587))
+
 ## [0.15.0](https://github.com/pacphi/workstation-steward/compare/v0.14.0...v0.15.0) (2026-12-09)
 
 
