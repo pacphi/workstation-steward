@@ -12,6 +12,7 @@ const P = require('../../lib/projects.js');
 const HT = require('../../lib/hooktimeouts.js');
 const C = require('../../lib/config.js');
 const Brain = require('../../lib/brain.js');
+const BrainCodex = require('../../lib/braincodex.js');
 const { progress } = require('../../lib/progress.js');
 
 const offline = process.argv.includes('--offline');
@@ -141,6 +142,8 @@ const kb = P.untilde(policy.brain.kb_source);
 const brainMiseVer = P.exists(kb) ? (sh('mise', ['current', 'npm:ruvnet-brain']).match(/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/) || [''])[0] : '';
 const brainOffline = Brain.offlineChecks({ kbSourcePath: kb, claudeDir: cfgPaths.claude_dir, miseVersion: brainMiseVer });
 for (const r of brainOffline.lines) say(r.level, 'brain', r.msg);
+// Brain's Codex plugin against the pin (D111): the marketplace and cache Codex keeps at user level, the user-level flag, the hooks waiting for review
+if (brainMiseVer) for (const r of BrainCodex.driftLines({ codexHome: P.untilde(cfgPaths.codex_home), miseVersion: brainMiseVer, miseDir: BrainCodex.packageDir(brainMiseVer) })) say(r.level, 'brain', r.msg);
 
 st.done(found(results.length));
 
