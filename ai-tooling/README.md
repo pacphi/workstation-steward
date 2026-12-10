@@ -52,6 +52,7 @@ steward ai timeouts            # plan: hook timeouts written in milliseconds (th
 steward ai timeouts --apply    # the same plan, then asks; backs up each file, checks the parse, writes a receipt
 steward ai timeouts --rollback <receipt>   # restore those files (refuses any changed since)
 steward ai approvals           # plan: Codex MCP settings the policy sets (Brain's ruvnet_cli_run must prompt; a stable node, not a bare one)
+steward ai brain-cleanup       # plan: what a Brain move leaves behind and why each piece is (or isn't) safe to move aside; --apply moves, --undo moves back; nothing is deleted (D113)
 steward ai approvals --apply   # the same plan, then asks; backs up each file, checks the parse, writes a receipt; --rollback <receipt> undoes it
 steward ai guard               # plan: npx ask rules (D27), git ignore rules (D28), plugin store keys such as ruflo-console's updater off (D29)
 steward ai guard --apply       # the same plan, then asks; backs up, checks the parse, writes a receipt
