@@ -190,6 +190,7 @@ A shipped pin is only as good as the maintainer's notice of a change upstream. F
 | --- | --- | --- |
 | `ruvnet-brain` CLI (`npm:ruvnet-brain` in mise) | `gated` | a mise pin, through Renovate (an `ai-tooling` PR when ticked) |
 | Brain's runtime (plugin and hooks in `~/.cache/ruvnet-brain`) | `gated`, following `npm:ruvnet-brain` | the `brain-spine` `[[updater]]` above, to the mise pin, through `steward sc upgrade` |
+| Brain's Codex plugin (marketplace and cached copy in `~/.codex`) | `gated`, following `npm:ruvnet-brain` | the `brain-codex` `[[updater]]` (D111), after `brain-spine`, through `steward sc upgrade`; the owner accepts the hooks in Codex |
 | Brain's knowledge base (`kb/`) | `signed_data` | the `brain-kb` `[[updater]]`, after `brain-spine`, through `steward sc upgrade` |
 
 ## Compatibility

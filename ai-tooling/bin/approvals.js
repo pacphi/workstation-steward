@@ -2,9 +2,11 @@
 // Codex MCP settings in project .codex/config.toml that the policy sets (ai-tooling.toml, D37): a tool whose approval_mode
 // must be "prompt" ([[codex_prompt]]: today Brain's ruvnet_cli_run, declared destructive, carried from the migration as
 // "approve" with no vetting), and a server that must launch with the stable Node link instead of a bare `node`
-// ([[codex_stable_node]]). Edits only files Git doesn't track (D6): tracked files are listed for a PR, and repos
-// mid-merge or mid-rebase are refused. Only existing tables change; a missing one is onboarding's job. Every edit has a
-// backup, a parse check and a receipt (lib/localedit.js). The TOML is edited as text, so comments and order stay.
+// ([[codex_stable_node]]), and the path of a server's script, which must be the one a [[codex_server_path]] entry names (D112,
+// lib/codexserver.js): for Brain, the mise-pinned package, so Codex runs the code of the version the pin names. Edits only files
+// Git doesn't track (D6): tracked files are listed for a PR, and repos mid-merge or mid-rebase are refused. Only existing tables
+// change; a missing one is onboarding's job. Every edit has a backup, a parse check and a receipt (lib/localedit.js). The TOML is
+// edited as text, so comments and order stay.
 // Usage: approvals.js                      plan only: every file, what changes, and whether it can be applied
 //        approvals.js --apply              plan, ask [y/N], then apply (DRY_RUN=1 stops after the plan)
 //        approvals.js --rollback <receipt.json>   restore the files a receipt changed (if they're unchanged since)
@@ -18,6 +20,11 @@ const policy = C.policy('ai-tooling/ai-tooling.toml');
 const prompts = policy.codex_prompt || [];
 const stableNode = (policy.codex_stable_node || []).map(s => s.server);
 const NODE = C.untilde(policy.launch.node);
+// the servers whose script must be a given path; a path an entry's `replaces` matches (written by an earlier steward or the tool's
+// installer) is replaced, any other is the owner's and is kept (and listed)
+const CS = require('../../lib/codexserver.js').load(policy);
+for (const w of CS.warnings) console.log(`  WARN  ${w}`);
+const serverPaths = CS.entries;
 
 // section(lines, header) — [start, end) of the table `[header]`: from its line to the next table header
 function section(lines, header) {
@@ -28,10 +35,13 @@ function section(lines, header) {
   return [i, j];
 }
 
-// edit(text) — {next, changes: ['ruvnet-brain ruvnet_cli_run: approve → prompt', …]}; next === text when nothing changes
+// edit(text) — {next, changes: ['<server> <tool>: approve → prompt', …], kept: [what the owner set and this leaves],
+// scripts: [the serverPaths entries whose script path changed]}; next === text when nothing changes
 function edit(text) {
   const lines = text.split('\n');
   const changes = [];
+  const kept = [];
+  const scripts = [];
   for (const p of prompts) {
     const sec = section(lines, `mcp_servers.${p.server}.tools.${p.tool}`);
     if (!sec) continue;
@@ -49,7 +59,20 @@ function edit(text) {
     lines[k] = `command = ${JSON.stringify(NODE)}`;
     changes.push(`${server}: command node → ${C.tilde(NODE)}`);
   }
-  return { next: lines.join('\n'), changes };
+  for (const e of serverPaths) {
+    const sec = section(lines, `mcp_servers.${e.server}`);
+    if (!sec) continue;
+    const k = lines.findIndex((l, i) => i > sec[0] && i < sec[1] && /^\s*args\s*=/.test(l));
+    const m = k < 0 ? null : lines[k].match(/^(\s*args\s*=\s*)\[\s*"([^"]*)"\s*\](\s*(?:#.*)?)$/);
+    if (m && m[2] !== e.script) {
+      if (e.replaces.some(r => r.test(m[2]))) {
+        lines[k] = `${m[1]}[${JSON.stringify(e.script)}]${m[3]}`;
+        changes.push(`${e.server}: script ${C.tilde(m[2])} → ${C.tilde(e.script)}`);
+        scripts.push(e);
+      } else kept.push(`${e.server}: args ${m[2] ? C.tilde(m[2]) : '(empty)'} isn't one the steward wrote; kept`);
+    } else if (k >= 0 && !m) kept.push(`${e.server}: args isn't a one-item list on one line; kept`);
+  }
+  return { next: lines.join('\n'), changes, kept, scripts };
 }
 
 function candidates() {
@@ -64,11 +87,13 @@ function candidates() {
   return files.filter(f => fs.existsSync(f));
 }
 
+const leftAlone = [];
 function plan() {
   const rows = [];
   for (const file of candidates().sort()) {
     const text = fs.readFileSync(file, 'utf8');
-    const { next, changes } = edit(text);
+    const { next, changes, kept, scripts } = edit(text);
+    if (kept.length) leftAlone.push({ file, kept });
     if (!changes.length) continue;
     const row = { file, changes, count: changes.length, before: sha(text), state: gitState(file), problems: [], next };
     try {
@@ -80,8 +105,10 @@ function plan() {
       const want = JSON.parse(JSON.stringify(a));
       for (const p of prompts) { const t = ((want.mcp_servers || {})[p.server] || {}).tools; if (t && t[p.tool]) t[p.tool].approval_mode = 'prompt'; }
       for (const s of stableNode) { const m = (want.mcp_servers || {})[s]; if (m && m.command === 'node') m.command = NODE; }
+      for (const e of scripts) ((want.mcp_servers || {})[e.server] || {}).args = [e.script];
       if (JSON.stringify(want) !== JSON.stringify(b)) row.problems.push('parse check failed: more than the intended keys moved');
     } catch (e) { row.problems.push(`unparseable: ${String(e.message).split('\n')[0]}`); }
+    for (const e of scripts) if (!fs.existsSync(e.script)) row.problems.push(`${C.tilde(e.script)} doesn't exist (${e.server}'s script isn't installed there; run steward sc upgrade first)`);
     const sp = stateProblems(row.state);
     if (sp) row.problems.push(sp);
     row.ok = !row.problems.length;
@@ -94,8 +121,10 @@ function show(rows) {
   console.log('\x1b[1;34m==>\x1b[0m Codex MCP settings the policy sets (ai-tooling.toml [[codex_prompt]], [[codex_stable_node]])');
   for (const p of prompts) console.log(`  ${p.server} ${p.tool} must be "prompt": ${p.why}`);
   for (const s of stableNode) console.log(`  ${s} must launch ${C.tilde(NODE)}, not a bare node`);
+  for (const e of serverPaths) console.log(`  ${e.server} must run ${C.tilde(e.script)} (${e.why})`);
   for (const r of rows) console.log(`  ${r.ok ? 'apply' : 'SKIP '} ${C.tilde(r.file)}  ${r.changes.join('; ')}  (${r.state})${r.ok ? '' : '  — ' + r.problems.join('; ')}`);
   const ok = rows.filter(r => r.ok);
+  for (const l of leftAlone) console.log(`  KEPT  ${C.tilde(l.file)}  ${l.kept.join('; ')}`);
   console.log(`\x1b[1;34m==>\x1b[0m ${ok.length} file(s) to change (${ok.reduce((a, r) => a + r.count, 0)} setting(s)); ${rows.length - ok.length} skipped`);
   return ok;
 }
@@ -104,7 +133,7 @@ function show(rows) {
   const args = process.argv.slice(2);
   if (args.includes('--rollback')) { await runRollback(args); return; }
   const rows = plan();
-  if (!rows.length) { console.log('every project already matches the policy.'); return; }
+  if (!rows.length) { for (const l of leftAlone) console.log(`  KEPT  ${C.tilde(l.file)}  ${l.kept.join('; ')}`); console.log('every project already matches the policy.'); return; }
   const ok = show(rows);
   if (!args.includes('--apply') || !ok.length) { if (!args.includes('--apply')) console.log('  plan only; run `steward ai approvals --apply` to apply (asks first)'); return; }
   if (!(await ask(`Change ${ok.length} file(s) as above?`, 'ai-fix'))) { console.log('nothing changed'); return; }
