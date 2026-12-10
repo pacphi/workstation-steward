@@ -59,8 +59,9 @@ lint:
     node --check ai-tooling/bin/transport.js
     node --check ai-tooling/bin/timeouts.js
     node --check ai-tooling/bin/approvals.js
-    node --check ai-tooling/bin/brain-cleanup.js
-    node --check lib/braincleanup.js
+    node --check ai-tooling/bin/cleanup.js
+    node --check ai-tooling/cleanup/brain.js
+    node --check lib/cleanup.js
     node --check lib/localedit.js
     node --check lib/hooktimeouts.js
     node --check lib/write.js

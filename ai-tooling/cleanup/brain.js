@@ -1,12 +1,13 @@
-// What a Brain move leaves behind, and the guards that say when each piece is safe to move aside (D113). Pure file reads:
-// `candidates(env)` lists what is eligible and why; `kept(env)` lists what looked like a candidate and why it stays.
-// Nothing here changes a file: ai-tooling/bin/brain-cleanup.js moves them, into a dated folder, and can move them back.
+// Brain's entry for `steward ai cleanup` (D113): what a Brain move leaves behind, and the guards that say when each piece is
+// safe to move aside. The engine's cleanup core (lib/cleanup.js) knows no tool: the shipped [[cleanup]] entry for Brain
+// (ai-tooling/cleanup-defaults.toml) runs this script with --candidates, which prints
+//   { "items": [{ "class", "path", "why" }], "keep": [{ "path", "why" }] }
+// Pure file reads. Nothing here changes a file: the core moves the items, into a dated folder, and can move them back.
 // Never a candidate: anything Brain or a hook may be using now (the active spine version and the one before it, which
 // `update-apply --rollback` needs), mise's old installs (`steward sc prune` removes them after the soak), the live
 // hook shim, and config branches (the owner's call).
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
 
 const DAY = 86400e3;
 const AGE = { codex: 7, transaction: 7, backup: 14, rescued: 30 };   // days a piece must have been idle
@@ -15,21 +16,19 @@ const KEEP_BACKUPS = 2;                                              // newest r
 const stat = p => { try { return fs.lstatSync(p); } catch { return null; } };
 const readJson = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return null; } };
 const names = p => { try { return fs.readdirSync(p).sort(); } catch { return []; } };
-// kilobytes on disk, by du (a folder of many small files); 0 when it can't be read
-function kb(p) { try { return parseInt(execFileSync('du', ['-sk', p], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split(/\s/)[0], 10) || 0; } catch { return 0; } }
 const ageDays = (p, now) => { const s = stat(p); return s ? Math.max(0, (now - s.mtimeMs) / DAY) : 0; };   // never negative: a folder touched a moment ago is 0 days old
 
 // textOf(files) — the text of every file that can be read, joined (what a path must not appear in)
 const textOf = files => files.map(f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } }).join('\n');
 
 // candidates(env) — env: { cache, state, codexHome, projectConfigs: [.codex/config.toml…], now }
-// → { items: [{ class, from, why, kb }], kept: [{ from, why }] }
+// → { items: [{ class, path, why }], keep: [{ path, why }] }
 function candidates(env) {
   const { cache, state, codexHome, now = Date.now() } = env;
   const items = [];
   const kept = [];
-  const add = (cls, from, why) => items.push({ class: cls, from, why, kb: kb(from) });
-  const keep = (from, why) => kept.push({ from, why });
+  const add = (cls, p, why) => items.push({ class: cls, path: p, why });
+  const keep = (p, why) => kept.push({ path: p, why });
 
   // 1. the copy of the Codex plugin Brain's installer wrote: only when nothing reads it (the user's marketplace and every
   //    project's server), and the move to the pinned package (brain-codex) is a week old
@@ -92,7 +91,26 @@ function candidates(env) {
     if (d < AGE.rescued) keep(dir, `set aside ${Math.floor(d)} day(s) ago (kept ${AGE.rescued})`);
     else add('kb-rescued', dir, `set aside ${Math.floor(d)} days ago`);
   }
-  return { items, kept };
+  return { items, keep: kept };
+}
+
+// the machine's own values, from the policy and the config (the entry runs this with --candidates)
+function machine() {
+  const C = require('../../lib/config.js');
+  const P = require('../../lib/projects.js');
+  const policy = C.policy('ai-tooling/ai-tooling.toml');
+  const values = C.load().values;
+  return {
+    cache: path.dirname(path.dirname(C.untilde(policy.brain.kb_source))),   // ~/.cache/ruvnet-brain, from the kb_source the policy names
+    state: values.paths.state,
+    codexHome: C.untilde(values.paths.codex_home),
+    projectConfigs: P.discover().map(f => path.join(f.path, '.codex', 'config.toml')).filter(f => fs.existsSync(f)),
+  };
 }
 
 module.exports = { candidates, AGE, KEEP_BACKUPS };
+
+if (require.main === module) {
+  if (process.argv[2] !== '--candidates') { console.error('usage: brain.js --candidates'); process.exit(2); }
+  console.log(JSON.stringify(candidates(machine())));
+}

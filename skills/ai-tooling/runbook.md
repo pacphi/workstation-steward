@@ -25,7 +25,7 @@ the way it does is in [`architecture.md`](../../docs/architecture.md); the full 
 - [Launcher and project drift](#launcher-and-project-drift)
 - [Hook timeouts in milliseconds](#hook-timeouts-in-milliseconds)
 - [Brain's Codex approvals](#brains-codex-approvals)
-- [What a Brain move leaves behind](#what-a-brain-move-leaves-behind)
+- [What a tool move leaves behind](#what-a-tool-move-leaves-behind)
 - [A guard is missing](#a-guard-is-missing)
 - [Finishing a half-done step](#finishing-a-half-done-step)
 - [Rollback](#rollback)
@@ -204,17 +204,23 @@ with no vetting; the vetted Ruflo approvals are all read-only.
   `--no-approvals`, since it restricts rather than grants.
 - **Drift** shows one `codex approvals` line until every project matches.
 
-## What a Brain move leaves behind
+## What a tool move leaves behind
 
-A Brain move (a repin, `brain-spine`, `brain-codex`, `brain-kb`) leaves pieces nothing uses any more. `steward ai brain-cleanup` plans them,
-and `--apply` moves them (after one yes) into `~/.local/state/workstation-steward/cleanup-brain-<UTC>/`. It never deletes: `--undo <manifest.json>`
-moves each piece back, and you remove the dated folder yourself when you're sure (D113).
+A move (a repin, `brain-spine`, `brain-codex`, `brain-kb`) leaves pieces nothing uses any more. `steward ai cleanup` asks each tool that
+declared a `[[cleanup]]` entry what is safe to move now, plans it, and `--apply` moves it (after one yes) into
+`~/.local/state/workstation-steward/cleanup-<UTC>/<tool>/<class>/`. It never deletes: `--undo <manifest.json>` moves each piece back, and you
+remove the dated folder yourself when you're sure (D113). The engine names no tool; a tool with no entry is never touched.
 
-- **The Codex plugin copy** (`~/.cache/ruvnet-brain/codex-marketplace`): only when the user-level marketplace and every project's server stopped
-  reading it, and the `brain-codex` move is 7 days old. Run `steward ai approvals --apply` first.
-- **Spine versions** (`versions/<v>`) that are neither live nor the one before it; that one is what Brain's own `--rollback` needs.
-- **Knowledge-base update transactions** over 7 days old, and the steward's `updater-brain-*` backups over 14 days old, keeping the newest 2 of each.
-- Not here: mise's old installs (`steward sc prune` after the soak), the live hook shim `codex-hook.mjs`, and config branches (your call).
+- **Declaring a tool:** the engine ships entries in `ai-tooling/cleanup-defaults.toml`. In your `ai-tooling.toml`, `[[cleanup]]` adds one or replaces the
+  default with the same name, and `[[cleanup]] name = "<name>" off = true` drops one. An entry is `name`, `when` (a path that must exist), `why`,
+  and `candidates`, a command that prints `{"items": [{"class", "path", "why"}], "keep": [{"path", "why"}]}`. The command comes from the
+  engine's defaults or your config, never from a project file. The tool decides what is safe; the core refuses a path that is not absolute,
+  not below your home folder, missing, listed twice, or the steward's own.
+- **Brain's entry** (`ai-tooling/cleanup/brain.js`): the Codex plugin copy (`~/.cache/ruvnet-brain/codex-marketplace`) once no Codex config reads it
+  and the `brain-codex` move is 7 days old (run `steward ai approvals --apply` first); spine versions that are neither live nor the one before
+  it (Brain's own `--rollback` needs that one); knowledge-base update transactions over 7 days old; the steward's `updater-brain-*` backups over
+  14 days old, keeping the newest 2 of each; a rescued knowledge-base copy over 30 days old.
+- **Not here:** mise's old installs (`steward sc prune` after the soak), the live hook shim `codex-hook.mjs`, and config branches (your call).
 
 ## Launcher and project drift
 
