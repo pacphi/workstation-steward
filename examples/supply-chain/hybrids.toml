@@ -11,3 +11,24 @@
 # verify = "--version"
 # reason = "why it can't use mise's npm: backend"
 # issue = "https://github.com/<owner>/<repo>/issues/<n>"
+#
+# Two real entries, for the AI tooling add-on. Take a new version only after qualifying it in a sandbox
+# (ai-tooling/README.md): every install script it runs, and any state it migrates.
+#
+# [[hybrid]]
+# name = "agentdb"
+# version = "3.10.1"
+# source = "registry"
+# allow_scripts = ["agentdb", "argon2", "better-sqlite3", "hnswlib-node", "onnxruntime-node", "protobufjs"]
+# verify = "--version"
+# reason = "aube fails building optional better-sqlite3@11 on Node 26; npm skips it"
+# issue = "https://github.com/ruvnet/agentdb/issues/34"
+#
+# [[hybrid]]
+# name = "ruflo"
+# version = "3.85.0"
+# source = "registry"
+# allow_scripts = ["better-sqlite3", "hnswlib-node", "agentdb", "@claude-flow/cli"]
+# state_backup = "ruflo-policy"            # install-hybrids backs up Ruflo's policy folders before a version change
+# verify = "--version"
+# reason = "install-hybrids backs up every Ruflo policy folder before a version change, installs with this exact allow-scripts list and writes a receipt; a mise install does none of that"
