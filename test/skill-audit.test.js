@@ -139,7 +139,7 @@ test('a renamed hostname is not a different machine: removals stay real, and old
   assert.equal(two.meta.machine, one.meta.machine);
   assert.ok(!two.meta.history.at(-1).note, 'no machine-changed note');
   // a page from a really different machine still says so
-  write('other.html', { machine: 'other-box' });
+  write('other.html', { machine: 'other-box', machineAliases: [] }); // aliases cleared: on a Mac whose hostname differs from its name, the real run's alias would make this page this machine's
   assert.equal(b.run(['--page', 'other.html', '--out', 'three.html']).status, 0);
   assert.match(b.data('three.html').meta.history.at(-1).note, /the last one read other-box/);
 });
