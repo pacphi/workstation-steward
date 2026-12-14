@@ -221,18 +221,19 @@ parse_gradlebuild() { # build.gradle and build.gradle.kts: 'group:artifact:versi
     | awk -F: '{ print $1 ":" $2 "@" $3 }' || true
 }
 parse_pom() { # pom.xml: <dependency> and <plugin> with a literal version or a ${property} the same file sets; BOM-managed ones skipped
-  need perl
-  perl -0777 -ne '
-    s/<!--.*?-->//gs; my %p;
-    if (/<properties>(.*?)<\/properties>/s) { my $b = $1; while ($b =~ /<([\w.-]+)>\s*([^<]+?)\s*<\/\1>/g) { $p{$1} = $2 } }
-    sub val { my ($b, $t) = @_; return $b =~ /<$t>\s*([^<]+?)\s*<\/$t>/s ? $1 : undef }
-    while (/<(dependency|plugin)>(.*?)<\/\1>/gs) {
-      my ($kind, $b) = ($1, $2); $b =~ s/<exclusions>.*?<\/exclusions>//gs;
-      my $g = val($b, "groupId"); $g = "org.apache.maven.plugins" if !defined $g && $kind eq "plugin";
-      my $a = val($b, "artifactId"); my $v = val($b, "version");
-      next unless defined $g && defined $a && defined $v;
-      $v =~ s/\$\{([^}]+)\}/exists $p{$1} ? $p{$1} : "\${$1}"/ge;
-      print "$g:$a\@$v\n" if $v =~ /^[0-9]/;
+  need node   # no perl on the Linux targets (D66); Node is what steward itself runs on
+  node -e '
+    const x = require("fs").readFileSync(0, "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const p = {}, pm = /<properties>([\s\S]*?)<\/properties>/.exec(x);
+    if (pm) for (const m of pm[1].matchAll(/<([\w.-]+)>\s*([^<]+?)\s*<\/\1>/g)) p[m[1]] = m[2];
+    const val = (b, t) => { const m = new RegExp("<" + t + ">\\s*([^<]+?)\\s*</" + t + ">").exec(b); return m ? m[1] : undefined; };
+    for (const m of x.matchAll(/<(dependency|plugin)>([\s\S]*?)<\/\1>/g)) {
+      const b = m[2].replace(/<exclusions>[\s\S]*?<\/exclusions>/g, "");
+      const g = val(b, "groupId") ?? (m[1] === "plugin" ? "org.apache.maven.plugins" : undefined), a = val(b, "artifactId");
+      let v = val(b, "version");
+      if (g === undefined || a === undefined || v === undefined) continue;
+      v = v.replace(/\$\{([^}]+)\}/g, (all, k) => (k in p ? p[k] : all));
+      if (/^[0-9]/.test(v)) console.log(g + ":" + a + "@" + v);
     }' 2>/dev/null || true
 }
 parse_actions() { # workflow files: uses: owner/repo[/path]@ref (a commit, tag or branch); local and docker:// uses have no owner/repo@ref
