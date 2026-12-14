@@ -206,3 +206,11 @@ Ruflo to 3.63.5 and Brain to 4.7.21. Ruflo stays an npm -g hybrid on purpose: ru
 `bootstrap-provenance-guard` retired: AQE's own `aqe learning backfill-embeddings` re-embeds unlabelled and
 mismatched rows into the active embedding space, so a repaired store gives the empty-index backfill nothing to mix.
 Stock 3.15.25, with no patches, passed every gate but the dream guard (G6).
+
+**Since then (2026-12-14):** AQE 3.15.27 qualified with no patches. 3.15.26 added the dream switches we had asked for
+(agentic-qe#1581 and #1441, closed completed): `AQE_DREAM_EXECUTION=disabled` refuses every dream and
+`AQE_DREAM_SCHEDULER_ENABLED=false` stops the automatic ones, so `dream-opt-out` retired. The runtime is still the
+shared one, because its preload carries what stock lacks: the offline embedding model, the project-directory guard and
+the dream switch set for every process. Stock 3.15.27 run from a project's own hook, with no `AQE_PROJECT_ROOT`,
+binds the right store from the repo root, a subfolder and a linked worktree, so the hook transport's retire conditions
+are met. It stays installed: a hook launched from a GUI app may not have the runtime on PATH.

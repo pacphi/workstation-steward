@@ -1,6 +1,6 @@
 # AQE profile (D18, D24): what onboarding gives a project whose registry entry lists "aqe". Values come from the
-# qualified shared runtime (AQE 3.15.25-local.1: dist/init/phases/07-hooks.js and dist/init/aqe-tool-outcome-hooks.js,
-# read 2026-12-09), the migration's
+# qualified shared runtime (AQE 3.15.27-local.1: dist/init/phases/07-hooks.js and dist/init/aqe-tool-outcome-hooks.js,
+# read 2026-12-09, byte-identical in 3.15.27 on 2026-12-14), the migration's
 # receipts and ai-tooling/ai-tooling.toml. Adds only; a project's own value wins; the keep-off list wins over all.
 #
 # Not written, because only `aqe init` produces them and onboarding never runs it (aqe-matcher-fix-and-global-
