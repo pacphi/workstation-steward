@@ -34,8 +34,11 @@
 #                                                                 <properties> value in the same file; BOM-managed are not read)
 #   Dockerfile, Containerfile (FROM lines)                        Docker Hub tags     tag_last_pushed (other registries: UNKNOWN;
 #                                                                 a moving tag such as node:22 shows its latest push)
-#   Package.resolved (Swift, GitHub packages)                     api.github.com      commit date of the tag
+#   Package.resolved (Swift, GitHub packages)                     api.github.com      commit date of the pinned revision
 #   .github/workflows/*.yml (uses: owner/repo@ref)               api.github.com      commit date of the ref
+# An entry from a source other than the registry whose date would be asked is UNKNOWN, never looked up by name: a yarn `resolved` URL
+# off registry.yarnpkg.com and registry.npmjs.org, a Composer package not fetched from the GitHub repo of its name, a Gemfile.lock GEM
+# source other than rubygems.org. (A name can be a look-alike or a fork; the registry's date for that name says nothing about it.)
 # Not read (see the ecosystem files for the registry commands): Gradle version catalogs, compose files, Maven BOM-managed versions.
 # --coverage [DIR] lists what a folder holds and whether each file is checked here (no network). GITHUB_TOKEN or GH_TOKEN raises
 # GitHub's rate limit (60 an hour without one); GITHUB_TOKEN=$(gh auth token) works.
@@ -141,8 +144,16 @@ parse_requirements() {
              sub(/==/, "@", s); print s }'
 }
 
+# A parser prints name@version. A leading "!" means the entry did not come from the registry the date would be asked of (a private or
+# look-alike host, a fork): it is reported UNKNOWN without a lookup, since the registry's date for that name says nothing about it.
 parse_yarn() { # yarn.lock v1 (resolved "https://...") and berry (resolution: "name@npm:x"); workspace, git and file entries skipped
-  awk 'function flush() { if (n != "" && v != "" && (r ~ /^"?https?:/ || r ~ /@npm:/)) print n "@" v; n = v = r = "" }
+  awk 'function flush() {
+         if (n != "" && v != "") {
+           if (r ~ /^"?https:\/\/registry\.(yarnpkg\.com|npmjs\.org)\// || r ~ /@npm:/) print n "@" v
+           else if (r ~ /^"?https?:/) print "!" n "@" v
+         }
+         n = v = r = ""
+       }
        /^$/ { flush(); next }
        /^[^ #]/ && /:$/ { flush(); h = $0; sub(/:$/, "", h); gsub(/"/, "", h); sub(/,.*/, "", h)
                          i = match(h, /@[^@]*$/); n = (i > 1) ? substr(h, 1, i - 1) : h; next }
@@ -152,13 +163,19 @@ parse_yarn() { # yarn.lock v1 (resolved "https://...") and berry (resolution: "n
        END { flush() }'
 }
 parse_composer() {
+  # Packagist's date is for the package of that name; it counts only for a package fetched from the GitHub repo of that name.
+  # Any other source (a private repository, a fork, another host) is "!": UNKNOWN, to be checked by hand.
   jq -r '[.packages[]?, ."packages-dev"[]?]
     | .[] | select(.name != null and ((.version // "") | test("^v?[0-9]")) and ((.dist.type // "") != "path"))
-    | "\(.name)@\(.version | ltrimstr("v"))"' 2>/dev/null || true
+    | (.name | ascii_downcase) as $n | ((.dist.url // "") | ascii_downcase) as $u
+    | (($u | test("^https://(api\\.github\\.com/repos|codeload\\.github\\.com|github\\.com)/")) and ($u | contains("/" + $n + "/"))) as $ok
+    | "\(if $ok then "" else "!" end)\(.name)@\(.version | ltrimstr("v"))"' 2>/dev/null || true
 }
 parse_gemfile() { # the GEM section's specs (4-space lines); PATH and GIT sections skipped; a platform suffix dropped
-  awk '/^[A-Z]+$/ { sect = $0; next } /^$/ { sect = "" ; next }
-       sect == "GEM" && /^    [^ ]/ { v = $2; gsub(/[()]/, "", v); sub(/-.*/, "", v); print $1 "@" v }'
+  awk '/^[A-Z]+$/ { sect = $0; remote = ""; next } /^$/ { sect = "" ; next }
+       sect == "GEM" && /^  remote:/ { remote = $2; next }
+       sect == "GEM" && /^    [^ ]/ { v = $2; gsub(/[()]/, "", v); sub(/-.*/, "", v)
+                                       print ((remote ~ /^https:\/\/rubygems\.org\/?$/) ? "" : "!") $1 "@" v }'
 }
 parse_nuget() {
   jq -r '[.dependencies[]? | to_entries[] | select(.value.type != "Project" and .value.resolved != null)
@@ -169,11 +186,11 @@ parse_pipfile() {
     | select((.value.version // "") | startswith("=="))
     | "\(.key)@\(.value.version | ltrimstr("=="))"' 2>/dev/null || true
 }
-parse_swift() { # Package.resolved v1 (object.pins, repositoryURL) and v2 or v3 (pins, location); only pins at a version
+parse_swift() { # Package.resolved v1 (object.pins, repositoryURL) and v2 or v3 (pins, location); only pins at a version; the entry is the pinned revision (a file's version is only a claim)
   jq -r '(.pins // .object.pins // [])[]
     | select((.state.version // "") != "")
     | ((.location // .repositoryURL) | sub("\\.git$"; "") | sub("^https?://(www\\.)?github\\.com/"; "")) as $n
-    | "\($n)@\(.state.version)"' 2>/dev/null || true
+    | "\($n)@\(.state.revision // .state.version)"' 2>/dev/null || true
 }
 parse_gradlelock() { # gradle.lockfile: group:artifact:version=configurations
   awk -F'[:=]' '!/^#/ && NF >= 3 && $3 ~ /^[0-9]/ { print $1 ":" $2 "@" $3 }'
@@ -291,13 +308,18 @@ date_docker() { # Docker Hub only (no host, or docker.io): the time the tag was 
   case "$repo" in library/*|*/*) ;; *) repo="library/$repo" ;; esac
   curl -fsS "https://hub.docker.com/v2/repositories/$repo/tags/$2" 2>/dev/null | jq -r '.tag_last_pushed // .last_updated // empty' 2>/dev/null || true
 }
-date_github() { # date_github OWNER/REPO REF: the commit date of a commit, tag or branch. GITHUB_TOKEN or GH_TOKEN raises the rate limit; it goes
-                # to curl as a config line on stdin, never as an argument, so it is not in `ps` output
-  local tok=${GITHUB_TOKEN:-${GH_TOKEN:-}} url="https://api.github.com/repos/$1/commits/$2" out
+date_github() { # date_github OWNER/REPO REF: the commit date of a commit, tag or branch. The names come from a file under review, so they are
+                # checked before they make a URL. GITHUB_TOKEN or GH_TOKEN raises the rate limit; it goes to curl as a config line on stdin,
+                # never as an argument, so it is not in `ps` output
+  local tok=${GITHUB_TOKEN:-${GH_TOKEN:-}} url out
+  case "$1" in */*/*|*[!A-Za-z0-9_./-]*|/*|*/|*..*|.*/*|*/.) return 0 ;; esac
+  case "$1" in */*) ;; *) return 0 ;; esac
+  case "$2" in ''|*[!A-Za-z0-9_./+-]*|/*|*/|*//*|*..*) return 0 ;; esac
+  url="https://api.github.com/repos/$1/commits/$2"
   if [ -n "$tok" ]; then
-    out=$(printf 'header = "Authorization: Bearer %s"\n' "$tok" | curl -fsS -K - -H 'Accept: application/vnd.github+json' "$url" 2>/dev/null || true)
+    out=$(printf 'header = "Authorization: Bearer %s"\n' "$tok" | curl -fsS --path-as-is -g -K - -H 'Accept: application/vnd.github+json' "$url" 2>/dev/null || true)
   else
-    out=$(curl -fsS -H 'Accept: application/vnd.github+json' "$url" 2>/dev/null || true)
+    out=$(curl -fsS --path-as-is -g -H 'Accept: application/vnd.github+json' "$url" 2>/dev/null || true)
   fi
   printf '%s' "$out" | jq -r '.commit.committer.date // empty' 2>/dev/null || true
 }
@@ -393,21 +415,32 @@ while IFS= read -r path; do
   comm -13 "$work/old" "$work/new" >"$work/added"
   while IFS= read -r nv; do
     [ -n "$nv" ] || continue
+    foreign=""
+    case "$nv" in '!'*) foreign=1; nv=${nv#!} ;; esac
     name=${nv%@*} ver=${nv##*@}
+    d=""
+    # names and versions of the newer readers come from a file under review: one with a character that could change a registry URL
+    # is not looked up (UNKNOWN)
     case "$kind" in
-      pnpm|npm) d=$(date_npm "$name" "$ver") ;;
-      cargo) d=$(date_crates "$name" "$ver") ;;
-      gosum) d=$(date_go "$name" "$ver") ;;
-      pytoml|requirements|pipfile) d=$(date_pypi "$name" "$ver") ;;
-      yarn) d=$(date_npm "$name" "$ver") ;;
-      composer) d=$(date_packagist "$name" "$ver") ;;
-      gemfile) d=$(date_rubygems "$name" "$ver") ;;
-      nuget) d=$(date_nuget "$name" "$ver") ;;
-      pom|gradlelock|gradlebuild) d=$(date_maven "$name" "$ver") ;;
-      docker) d=$(date_docker "$name" "$ver") ;;
-      swift) d=$(date_swift "$name" "$ver") ;;
-      actions) d=$(date_actions "$name" "$ver") ;;
+      yarn|composer|gemfile|nuget|pipfile|pom|gradlelock|gradlebuild|docker|swift|actions)
+        case "$nv" in *[!A-Za-z0-9._@/:+~%-]*|*..*) foreign=1 ;; esac ;;
     esac
+    if [ -z "$foreign" ]; then
+      case "$kind" in
+        pnpm|npm) d=$(date_npm "$name" "$ver") ;;
+        cargo) d=$(date_crates "$name" "$ver") ;;
+        gosum) d=$(date_go "$name" "$ver") ;;
+        pytoml|requirements|pipfile) d=$(date_pypi "$name" "$ver") ;;
+        yarn) d=$(date_npm "$name" "$ver") ;;
+        composer) d=$(date_packagist "$name" "$ver") ;;
+        gemfile) d=$(date_rubygems "$name" "$ver") ;;
+        nuget) d=$(date_nuget "$name" "$ver") ;;
+        pom|gradlelock|gradlebuild) d=$(date_maven "$name" "$ver") ;;
+        docker) d=$(date_docker "$name" "$ver") ;;
+        swift) d=$(date_swift "$name" "$ver") ;;
+        actions) d=$(date_actions "$name" "$ver") ;;
+      esac
+    fi
     total=$((total + 1))
     if [ -z "$d" ]; then
       flag=UNKNOWN age="?"; unknown=$((unknown + 1))

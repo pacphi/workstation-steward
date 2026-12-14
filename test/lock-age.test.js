@@ -72,7 +72,7 @@ test('Gemfile.lock: the GEM specs only, a platform suffix dropped, GIT sources a
 });
 
 test('composer.lock: packages and dev packages with a release version; a v prefix and dev branches handled', () => {
-  const r = check('composer.lock', JSON.stringify({ packages: [{ name: 'monolog/monolog', version: '3.0.0' }, { name: 'foo/bar', version: 'v2.1.0' }, { name: 'x/dev', version: 'dev-main' }], 'packages-dev': [{ name: 'local/pkg', version: '1.0.0', dist: { type: 'path' } }] }));
+  const r = check('composer.lock', JSON.stringify({ packages: [{ name: 'monolog/monolog', version: '3.0.0', dist: { type: 'zip', url: 'https://api.github.com/repos/monolog/monolog/zipball/a' } }, { name: 'foo/bar', version: 'v2.1.0', dist: { type: 'zip', url: 'https://api.github.com/repos/foo/bar/zipball/b' } }, { name: 'x/dev', version: 'dev-main' }], 'packages-dev': [{ name: 'local/pkg', version: '1.0.0', dist: { type: 'path' } }] }));
   assert.deepEqual(r.flags, { 'monolog/monolog@3.0.0': 'OK', 'foo/bar@2.1.0': 'UNDER' });
 });
 
@@ -87,9 +87,9 @@ test('Pipfile.lock: pinned versions from default and develop; git entries skippe
 });
 
 test('Package.resolved (Swift): GitHub packages at a version, v1 and v2 layouts; branch pins skipped', () => {
-  const v2 = check('Package.resolved', JSON.stringify({ version: 2, pins: [{ identity: 'a', location: 'https://github.com/apple/swift-argument-parser.git', state: { revision: 'abc', version: '1.2.0' } }, { identity: 'b', location: 'https://github.com/x/y.git', state: { branch: 'main', revision: 'def' } }] }));
+  const v2 = check('Package.resolved', JSON.stringify({ version: 2, pins: [{ identity: 'a', location: 'https://github.com/apple/swift-argument-parser.git', state: { revision: '1.2.0', version: '1.2.0' } }, { identity: 'b', location: 'https://github.com/x/y.git', state: { branch: 'main', revision: 'def' } }] }));
   assert.deepEqual(v2.flags, { 'apple/swift-argument-parser@1.2.0': 'OK' });
-  const v1 = check('Package.resolved', JSON.stringify({ version: 1, object: { pins: [{ package: 'A', repositoryURL: 'https://github.com/apple/swift-argument-parser.git', state: { branch: null, revision: 'abc', version: '1.2.0' } }] } }));
+  const v1 = check('Package.resolved', JSON.stringify({ version: 1, object: { pins: [{ package: 'A', repositoryURL: 'https://github.com/apple/swift-argument-parser.git', state: { branch: null, revision: '1.2.0', version: '1.2.0' } }] } }));
   assert.deepEqual(v1.flags, { 'apple/swift-argument-parser@1.2.0': 'OK' });
 });
 
@@ -137,6 +137,32 @@ test('a GitHub token goes to curl on stdin, never in its arguments (it would sho
   const seen = fs.readFileSync(`${LOG}.args`, 'utf8');
   assert.ok(!/ARGS .*tok-secret-123/.test(seen), 'the token is not in the arguments');
   assert.match(seen, /STDIN header = "Authorization: Bearer tok-secret-123"/);
+});
+
+test('entries from a source other than the registry whose date would be asked are UNKNOWN, never looked up by name', () => {
+  const yarn = check('yarn.lock', '# yarn lockfile v1\n\nleft-pad@^1.3.0:\n  version "1.3.0"\n  resolved "https://npm.corp.example/left-pad/-/left-pad-1.3.0.tgz#d"\n\nlodash@^4:\n  version "4.17.21"\n  resolved "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz#e"\n');
+  assert.deepEqual(yarn.flags, { 'left-pad@1.3.0': 'UNKNOWN', 'lodash@4.17.21': 'OK' });
+  const composer = check('composer.lock', JSON.stringify({ packages: [
+    { name: 'monolog/monolog', version: '3.0.0', dist: { type: 'zip', url: 'https://api.github.com/repos/Seldaek/monolog/zipball/abc' } },
+    { name: 'foo/bar', version: '2.1.0', dist: { type: 'zip', url: 'https://api.github.com/repos/foo/bar/zipball/abc' } },
+    { name: 'monolog/monolog', version: '3.0.1', dist: { type: 'zip', url: 'https://api.github.com/repos/evil/monolog/zipball/abc' } },
+    { name: 'priv/pkg', version: '1.0.0', dist: { type: 'zip', url: 'https://repo.corp.example/dist/priv/pkg.zip' } }] }));
+  assert.deepEqual(composer.flags, { 'monolog/monolog@3.0.0': 'UNKNOWN', 'foo/bar@2.1.0': 'UNDER', 'monolog/monolog@3.0.1': 'UNKNOWN', 'priv/pkg@1.0.0': 'UNKNOWN' });
+  const gem = check('Gemfile.lock', 'GEM\n  remote: https://gems.corp.example/\n  specs:\n    rake (13.0.6)\n\nGEM\n  remote: https://rubygems.org/\n  specs:\n    nokogiri (1.15.4)\n');
+  assert.deepEqual(gem.flags, { 'rake@13.0.6': 'UNKNOWN', 'nokogiri@1.15.4': 'UNDER' });
+});
+
+test('names that could change a request URL are not looked up, and a GitHub ref is checked before it is used', () => {
+  fs.rmSync(LOG, { force: true });
+  const r = check('Package.resolved', JSON.stringify({ version: 2, pins: [
+    { location: 'https://github.com/apple/swift-argument-parser.git', state: { revision: '../../orgs/x/repos', version: '1.0.0' } },
+    { location: 'https://github.com/apple/swift-argument-parser.git', state: { revision: 'a?b=c', version: '1.0.1' } },
+    { location: 'https://github.com/../orgs/x.git', state: { revision: '1.2.0', version: '1.0.2' } }] }));
+  assert.deepEqual(Object.values(r.flags), ['UNKNOWN', 'UNKNOWN', 'UNKNOWN']);
+  const urls = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : '';
+  assert.ok(!/orgs|\?|\.\./.test(urls), `no request was made: ${urls}`);
+  const dk = check('Dockerfile', 'FROM node:22-alpine\nFROM redis:7?x=y\n');
+  assert.deepEqual(dk.flags, { 'node@22-alpine': 'UNDER', 'redis@7?x=y': 'UNKNOWN' });
 });
 
 test('--coverage: says, for each manifest in a folder, whether it is age-checked, partly, by hand, or has nothing to check', () => {
