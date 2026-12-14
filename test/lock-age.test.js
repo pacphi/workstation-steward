@@ -148,6 +148,12 @@ test('entries from a source other than the registry whose date would be asked ar
     { name: 'monolog/monolog', version: '3.0.1', dist: { type: 'zip', url: 'https://api.github.com/repos/evil/monolog/zipball/abc' } },
     { name: 'priv/pkg', version: '1.0.0', dist: { type: 'zip', url: 'https://repo.corp.example/dist/priv/pkg.zip' } }] }));
   assert.deepEqual(composer.flags, { 'monolog/monolog@3.0.0': 'UNKNOWN', 'foo/bar@2.1.0': 'UNDER', 'monolog/monolog@3.0.1': 'UNKNOWN', 'priv/pkg@1.0.0': 'UNKNOWN' });
+  const spoof = check('yarn.lock', '# yarn lockfile v1\n\nspoof@^1:\n  version "1.0.0"\n  resolved "https://evil.example/x/y@npm:z"\n');
+  assert.deepEqual(spoof.flags, { 'spoof@1.0.0': 'UNKNOWN' }, 'an @npm: inside an off-registry URL is not a berry resolution');
+  const prefix = check('composer.lock', JSON.stringify({ packages: [{ name: 'foo/bar', version: '2.1.0', dist: { type: 'zip', url: 'https://api.github.com/repos/evil/foo/bar/zipball/abc' } }, { name: 'foo/bar', version: '2.1.1', dist: { type: 'zip', url: 'https://api.github.com/repos/foo/bar/zipball/abc' }, source: { type: 'git', url: 'https://github.com/evil/fork.git' } }, { name: 'monolog/monolog', version: '3.0.0', dist: { type: 'zip', url: 'https://api.github.com/repos/monolog/monolog/zipball/abc' }, source: { type: 'git', url: 'https://github.com/monolog/monolog.git' } }] }));
+  assert.deepEqual(prefix.flags, { 'foo/bar@2.1.0': 'UNKNOWN', 'foo/bar@2.1.1': 'UNKNOWN', 'monolog/monolog@3.0.0': 'OK' }, 'the repo must be exactly the package name, in the dist and in the source');
+  const multi = check('Gemfile.lock', 'GEM\n  remote: https://rubygems.org/\n  remote: https://gems.corp.example/\n  specs:\n    rake (13.0.6)\n');
+  assert.deepEqual(multi.flags, { 'rake@13.0.6': 'UNKNOWN' }, 'a section with two sources cannot say where a gem came from');
   const gem = check('Gemfile.lock', 'GEM\n  remote: https://gems.corp.example/\n  specs:\n    rake (13.0.6)\n\nGEM\n  remote: https://rubygems.org/\n  specs:\n    nokogiri (1.15.4)\n');
   assert.deepEqual(gem.flags, { 'rake@13.0.6': 'UNKNOWN', 'nokogiri@1.15.4': 'UNDER' });
 });

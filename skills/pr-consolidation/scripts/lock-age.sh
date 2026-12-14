@@ -147,35 +147,42 @@ parse_requirements() {
 # A parser prints name@version. A leading "!" means the entry did not come from the registry the date would be asked of (a private or
 # look-alike host, a fork): it is reported UNKNOWN without a lookup, since the registry's date for that name says nothing about it.
 parse_yarn() { # yarn.lock v1 (resolved "https://...") and berry (resolution: "name@npm:x"); workspace, git and file entries skipped
+  # v1 counts only a resolved URL on the npm registry; berry counts only a resolution of the exact form name@npm:version (berry does not
+  # record which registry, so it is read as npm). Any other http(s) source is "!".
   awk 'function flush() {
          if (n != "" && v != "") {
-           if (r ~ /^"?https:\/\/registry\.(yarnpkg\.com|npmjs\.org)\// || r ~ /@npm:/) print n "@" v
+           if (r ~ /^"?https:\/\/registry\.(yarnpkg\.com|npmjs\.org)\// || q ~ /^"?[^"]+@npm:[^\/"]+"?$/) print n "@" v
            else if (r ~ /^"?https?:/) print "!" n "@" v
          }
-         n = v = r = ""
+         n = v = r = q = ""
        }
        /^$/ { flush(); next }
        /^[^ #]/ && /:$/ { flush(); h = $0; sub(/:$/, "", h); gsub(/"/, "", h); sub(/,.*/, "", h)
                          i = match(h, /@[^@]*$/); n = (i > 1) ? substr(h, 1, i - 1) : h; next }
        /^  version:? / { v = $2; gsub(/"/, "", v) }
        /^  resolved / { r = $2 }
-       /^  resolution:/ { r = $2 }
+       /^  resolution:/ { q = $2 }
        END { flush() }'
 }
 parse_composer() {
-  # Packagist's date is for the package of that name; it counts only for a package fetched from the GitHub repo of that name.
-  # Any other source (a private repository, a fork, another host) is "!": UNKNOWN, to be checked by hand.
-  jq -r '[.packages[]?, ."packages-dev"[]?]
+  # Packagist's date is for the package of that name; it counts only for a package whose dist (and source, when given) is the GitHub repo of
+  # that exact name. Any other source (a private repository, a fork, another host) is "!": UNKNOWN, to be checked by hand.
+  jq -r 'def repo: (. // "" | ascii_downcase | (capture("^https://(?:api\\.github\\.com/repos|codeload\\.github\\.com|github\\.com)/(?<r>[^/?#]+/[^/?#]+)(?:[/?#]|$)") // {r: ""}).r | sub("\\.git$"; ""));
+    [.packages[]?, ."packages-dev"[]?]
     | .[] | select(.name != null and ((.version // "") | test("^v?[0-9]")) and ((.dist.type // "") != "path"))
-    | (.name | ascii_downcase) as $n | ((.dist.url // "") | ascii_downcase) as $u
-    | (($u | test("^https://(api\\.github\\.com/repos|codeload\\.github\\.com|github\\.com)/")) and ($u | contains("/" + $n + "/"))) as $ok
+    | (.name | ascii_downcase) as $n
+    | ((.dist.url | repo) == $n and (.source.url == null or (.source.url | repo) == $n)) as $ok
     | "\(if $ok then "" else "!" end)\(.name)@\(.version | ltrimstr("v"))"' 2>/dev/null || true
 }
-parse_gemfile() { # the GEM section's specs (4-space lines); PATH and GIT sections skipped; a platform suffix dropped
-  awk '/^[A-Z]+$/ { sect = $0; remote = ""; next } /^$/ { sect = "" ; next }
-       sect == "GEM" && /^  remote:/ { remote = $2; next }
-       sect == "GEM" && /^    [^ ]/ { v = $2; gsub(/[()]/, "", v); sub(/-.*/, "", v)
-                                       print ((remote ~ /^https:\/\/rubygems\.org\/?$/) ? "" : "!") $1 "@" v }'
+parse_gemfile() { # the GEM sections' specs (4-space lines); PATH and GIT sections skipped; a platform suffix dropped. A section counts as
+                  # rubygems.org only when that is its single remote (a section with several sources can't say where a gem came from)
+  awk 'function flush(  i, f) { f = (nr == 1 && remote ~ /^https:\/\/rubygems\.org\/?$/) ? "" : "!"
+                                for (i = 1; i <= k; i++) print f buf[i]; k = 0; nr = 0; remote = ""; sect = "" }
+       /^[A-Z]+$/ { flush(); sect = $0; next }
+       /^$/ { flush(); next }
+       sect == "GEM" && /^  remote:/ { nr++; remote = $2; next }
+       sect == "GEM" && /^    [^ ]/ { v = $2; gsub(/[()]/, "", v); sub(/-.*/, "", v); buf[++k] = $1 "@" v }
+       END { flush() }'
 }
 parse_nuget() {
   jq -r '[.dependencies[]? | to_entries[] | select(.value.type != "Project" and .value.resolved != null)
