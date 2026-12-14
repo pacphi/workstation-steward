@@ -143,5 +143,6 @@ linux-clean *args:
 pin-mise version *args:
     node tools/pin-mise.js {{version}} {{args}}
 
+# The tests run against the example instance, as CI does (STEWARD_INSTANCE=examples); without it they read the owner's own config and 7 fail
 test:
-    node --test test/
+    STEWARD_INSTANCE="{{justfile_directory()}}/examples" node --test test/
