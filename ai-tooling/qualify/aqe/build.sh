@@ -44,7 +44,9 @@ echo "${same}" > "${QW}/evidence/baseline-identical-to-official.txt"
 say "unpatched rebuild byte-identical to the official tarball: ${same}"
 
 say "patches"
+: > "${QW}/evidence/patches-applied.txt"   # no local patches is a valid result: an empty list, not a missing file
 for p in "${here}"/patches/*.patch; do
+  [[ -e "${p}" ]] || continue   # the glob stays literal when patches/ holds none
   git -C "${QW}/src" apply --check "${p}" || fail "$(basename "${p}") doesn't apply to ${tag}: re-fit it, or drop it if upstream superseded it"
   git -C "${QW}/src" apply "${p}"
   echo "$(basename "${p}") $(sha "${p}")" >> "${QW}/evidence/patches-applied.txt"

@@ -6,7 +6,7 @@ adopted on 2026-10-26 from the 2026-10-21 lane that qualified 3.15.10 (`continua
 read line by line, and their paths now come from `steward.toml` and `ai-tooling.toml`.
 
 ```sh
-ai-tooling/qualify/aqe/run.sh 3.15.25 build     # then smoke, g1, g2, g3g4, g5, g6, g7, g8, receipt
+ai-tooling/qualify/aqe/run.sh 3.15.27 build     # then smoke, g1, g2, g3g4, g5, g6, g7, g8, receipt
 ```
 
 Everything happens in a workspace, `[paths] cache/qualify/aqe-<version>-local.1`:
@@ -39,10 +39,13 @@ every store, copy the stage into the runtime's `releases/`, then switch `current
 `promote.sh` backs up the stores of the registry's AQE projects. Worktrees inherit their parent's tools (D15) and
 keep their own stores, so the next round should include them (`P.effective()`).
 
-The patches (`patches/`) are dropped when upstream supersedes them:
+The patches (`patches/`) are dropped when upstream supersedes them. None are carried now: `patches/` is empty, and
+the build accepts that (the unpatched rebuild is the release, and the statement diff against the official package is
+empty).
 
-- `dream-opt-out`: keeps the dream engine off in the shared runtime. Upstream has no switch yet: since ADR-094 the
-  kernel starts its own dream scheduler in every long-lived process, and `AQE_WORKERS_ENABLED=false` doesn't stop it.
+Retired: `dream-opt-out`, from 3.15.26. Upstream now reads `AQE_DREAM_EXECUTION=disabled` itself and refuses every
+dream before anything is written, and `AQE_DREAM_SCHEDULER_ENABLED=false` stops the automatic ones (agentic-qe#1581).
+The runtime's preload still sets `AQE_DREAM_EXECUTION=disabled`, so G6 proves the switch against stock code.
 
 Retired: `bootstrap-provenance-guard` (agentic-qe#1188, still open), from 3.15.25. It kept the empty-index backfill
 from mixing embedding spaces; repairing each store with AQE's own `aqe learning backfill-embeddings` removes what it

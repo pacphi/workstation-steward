@@ -23,9 +23,9 @@ owned_hybrids = ["ruflo", "agentdb"]
 package = "agentic-qe"
 repo = "proffesor-for-testing/agentic-qe"   # GitHub repo whose release notes drift reads
 runtime = "{{AI_TOOLING_ROOT}}/aqe"
-current = "3.15.25-local.1"   # qualified 2026-12-09 (ai-tooling/qualify/aqe, all 8 gates PASS)
-based_on = "3.15.25"
-patches = ["dream-opt-out"]   # bootstrap-provenance-guard retired from 3.15.25: stores repaired instead (runbook)
+current = "3.15.27-local.1"   # qualified 2026-12-14 (ai-tooling/qualify/aqe, no patches, all 8 gates PASS)
+based_on = "3.15.27"
+patches = []   # dream-opt-out retired from 3.15.26 (upstream reads AQE_DREAM_EXECUTION itself); bootstrap-provenance-guard retired from 3.15.25: stores repaired instead (runbook)
 # What `aqe`, `aqe-mcp` and `agentic-qe` should resolve to, and what project launchers should run.
 bin = "{{AI_TOOLING_ROOT}}/aqe/current/bin"
 

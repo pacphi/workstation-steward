@@ -58,7 +58,7 @@ origin = "shipped: 3.15.16, 3.15.16-local.1 (the official tarball and the runtim
 [[known]]
 file = ".claude/helpers/brain-checkpoint.cjs"
 sha256 = "9141d2dd8aa043db2f60e649805fe55b41fd594f928c13cacffe92f2e45d91c4"
-origin = "shipped: 3.15.20 … 3.15.25-local.1 (the official tarballs and the runtimes agree)"
+origin = "shipped: 3.15.20 … 3.15.27-local.1 (the official tarballs and the runtimes agree)"
 
 [[known]]
 file = ".claude/hooks/aqe-hook.cjs"
@@ -94,4 +94,4 @@ origin = "shipped: 3.15.3 … 3.15.10-local.1 (8 versions seen)"
 [[known]]
 file = ".claude/hooks/aqe-hook.cjs"
 sha256 = "3474232eff7d00349c4ea8fd8c444f7f7edfc9be0d7ef74c5d566f665afbd355"
-origin = "shipped: 3.15.12 … 3.15.25-local.1 (the official tarballs and the runtimes agree)"
+origin = "shipped: 3.15.12 … 3.15.27-local.1 (the official tarballs and the runtimes agree)"
