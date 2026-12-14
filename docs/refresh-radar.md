@@ -1,6 +1,6 @@
 # Proposal: let the background refresh see what is new outside
 
-**Status: proposal, for the owner's yes before any code.** It extends D57 (the briefing's background refresh) and leans on D58 (who takes each step) and D59 (`steward fix`). It adds no command and lets nothing run on its own.
+**Status: accepted 2026-12-14 (the owner chose option A on all three questions); built in three code PRs, in the order below. `node-release` is the first.** It extends D57 (the briefing's background refresh) and leans on D58 (who takes each step) and D59 (`steward fix`). It adds no command and lets nothing run on its own.
 
 ## Situation
 
@@ -52,13 +52,21 @@ With these four findings, a session that opens on this Mac can say "Node 26.15.0
 
 ## Order of work
 
-1. `node-release` and `upstream`: one small PR, no new settings.
+1. `node-release` (with its `node-security-due` finding) first, as its own small PR; `upstream` after it, because it needs a list of watched tools. No new settings.
 2. `upgrades`: one PR, with a test that the cap holds.
 3. `github` and the `refresh_github` setting: one PR, the only change to D57's wording.
 
 Each PR comes with tests that use stub `gh`, `npm` and `curl` programs (the existing brief tests already do), so no test touches the network.
 
-## Questions for the owner
+## Answers
+
+Recorded from the owner's reply in the project thread on 2026-12-14 (option A):
+
+1. An opt-in `gh` read in the refresh is acceptable.
+2. `upstream` watches the tools in `ai-tooling.toml` and every `[[updater]]` entry.
+3. `node-security-due` shows even while a soak is running.
+
+## The questions as asked
 
 1. Is an opt-in `gh` read in the refresh acceptable, given D57's "never `gh`"?
 2. Should `upstream` watch only the tools in `ai-tooling.toml`, or every `[[updater]]` entry too?

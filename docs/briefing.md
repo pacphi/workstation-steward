@@ -50,7 +50,7 @@ from the notes of [the background refresh](#the-background-refresh).
 | Projects behind the AI tools | what the last full `steward projects reconcile --all` noted (it never plans again) |
 | The release-age gate | the queue the last `steward review` saved |
 | The weekly review | when the last one ran |
-| The background refresh's notes | `<state>/brief/refresh.json`: your config repo fetched, the newest steward on npm, new projects, AI tooling drift, the active Node |
+| The background refresh's notes | `<state>/brief/refresh.json`: your config repo fetched, the newest steward on npm, new projects, AI tooling drift, the Node releases nodejs.org lists, the active Node |
 
 The briefing writes nothing itself. After it prints, it may start the background refresh, which writes only its own
 notes.
@@ -95,6 +95,7 @@ Each check is a **detector**. A detector looks at what was read and either finds
 | `ai-drift` | do | AI tooling drift the other checks don't cover (from the refresh) | The command the drift line names, else `steward ai drift` |
 | `gate-cleared` | do | Updates the gate held that have cleared it since the last review | `steward review` |
 | `release-newer` | do, wait | A newer steward on npm, past the release-age gate (from the refresh). Before the gate clears it is a wait. Never for a dev clone | `steward sc upgrade-tool npm:workstation-steward`; for the release channel's worktree, `/steward-maintain release X repin X` |
+| `node-security-due` | do, wait | A Node security release newer than the active Node, in the same major (from the refresh's `node` and `node-release` steps). If the mise config changed after the refresh looked, a patch may have run since, so it is only a wait | `steward sc node-patch <version>` |
 | `review-due` | do | The weekly review is due | `steward review` |
 | `chat-history-due` | do | With `[skills] chat_history_cleanup` and `[chat_history] catalog_dir` set: the claude.ai chat catalog stops short of December 31 of last year (or there is none yet). It reads only the catalog files' names | `/steward:chat-history-cleanup scan` (read-only: it catalogs and proposes) |
 
@@ -133,6 +134,7 @@ now and then, and leaves its answers in `<state>/brief/refresh.json` for the nex
 | `npm` | the newest `workstation-steward` on npm, and when it was published | 20 s |
 | `projects` | new projects under your roots, and registered ones gone (the projects add-on) | 30 s |
 | `drift` | `steward ai drift --offline --json`, its DRIFT and WARN lines (the AI tooling add-on) | 60 s |
+| `node-release` | `nodejs.org/dist/index.json`, read with `curl`: the newest releases, each with its date and whether nodejs.org marks it a security release | 20 s |
 | `node` | `mise current node`, from your home folder: the Node the hybrids should be installed for | 5 s |
 
 **Its limits.**
