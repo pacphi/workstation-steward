@@ -161,6 +161,28 @@ test('repin-unfinished (maintainers): the release channel isn\'t at the last rep
   assert.equal(x.rollback, receipt.rollback);
   none(facts({ repin: { dir: '/r', head: 'd'.repeat(40), receipt, rp: '/r/receipt.json', at: ago(60) } }), 'repin-unfinished');
   none(facts(), 'repin-unfinished');
+  // Which side of the receipt the channel sits on decides whether finishing it is offered: never a step back to an older release
+  const at = { dir: '/r', head: 'c'.repeat(40), receipt, rp: '/r/receipt.json', at: ago(60) };
+  assert.equal(one(facts({ repin: { ...at, side: 'behind' } }), 'repin-unfinished').cmd, 'just release-worktree v0.9.0');
+  assert.equal(one(facts({ repin: { ...at, side: null } }), 'repin-unfinished').cmd, 'just release-worktree v0.9.0');
+  none(facts({ repin: { ...at, side: 'ahead' } }), 'repin-unfinished');
+});
+
+test('repin-unfinished: facts() tells ahead (moved on by hand, no new receipt) from behind (stopped short) with real git', () => {
+  const rel = path.join(ROOT, 'release-sides');
+  fs.mkdirSync(rel, { recursive: true });
+  git(rel, 'init', '-q');
+  const commit = m => { git(rel, 'commit', '-q', '--allow-empty', '-m', m); return git(rel, 'rev-parse', 'HEAD'); };
+  const c1 = commit('one'), c2 = commit('two'), c3 = commit('three');
+  const bdir = path.join(STATE, 'backups', `repin-release-${stamp(ago(90))}`);
+  const receipt = { kind: 'release-worktree', at: ago(90).toISOString(), from: { tag: 'v0.1.0', commit: c1 }, to: { tag: 'v0.2.0', commit: c2 }, backups: [], rollback: 'x' };
+  write(path.join(bdir, 'receipt.json'), JSON.stringify(receipt));
+  try {
+    const side = head => { git(rel, 'checkout', '-q', '--detach', head); return B.facts({ env: { ...process.env, STEWARD_RELEASE: rel } }).repin.side; };
+    assert.equal(side(c3), 'ahead');  // moved past the receipt's release, as `just release-worktree v0.3.0` run by hand does
+    assert.equal(side(c1), 'behind'); // the repin to v0.2.0 stopped short
+    assert.equal(side(c2), null);     // at the receipt's commit: nothing to say
+  } finally { fs.rmSync(bdir, { recursive: true, force: true }); }
 });
 
 // --- aqe-vs-policy
