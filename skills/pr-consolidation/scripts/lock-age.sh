@@ -147,18 +147,22 @@ parse_requirements() {
 # A parser prints name@version. A leading "!" means the entry did not come from the registry the date would be asked of (a private or
 # look-alike host, a fork): it is reported UNKNOWN without a lookup, since the registry's date for that name says nothing about it.
 parse_yarn() { # yarn.lock v1 (resolved "https://...") and berry (resolution: "name@npm:x"); workspace, git and file entries skipped
-  # By format: v1 (a "# yarn lockfile v1" header) counts only a resolved URL on the npm registry. Berry (a __metadata: block) counts an entry
-  # only when it has no resolved field and its resolution is exactly name@npm:version for the entry's own name and version (berry does not
-  # record which registry, so it is read as npm; an alias is "!"). Any other http(s) source, and anything of an unknown format, is "!".
-  awk 'function flush() {
+  # The format is decided first, from the whole file. v1 counts an entry only when its resolved URL is exactly the registry's tarball for
+  # the entry's own name and version (https://registry.yarnpkg.com/<name>/-/<base>-<version>.tgz, optionally #<sha>) and it has no
+  # resolution line. Berry (a __metadata: block) counts an entry only when it has no resolved field and its resolution is exactly
+  # name@npm:version (berry does not record which registry, so it is read as npm; an alias is "!"). Anything else is "!".
+  local t berry=0
+  t=$(cat)
+  case "$t" in *$'\n__metadata:'*|__metadata:*) berry=1 ;; esac
+  printf '%s\n' "$t" | awk -v berry="$berry" 'function flush(  b, u, w) {
          if (n != "" && v != "") {
-           if (!berry && r ~ /^"?https:\/\/registry\.(yarnpkg\.com|npmjs\.org)\/[^"]*"?$/ && r !~ /\\|\.\.\/|%/) print n "@" v
+           b = n; sub(/^.*\//, "", b); u = r; gsub(/"/, "", u); sub(/#[0-9a-f]*$/, "", u)
+           if (!berry && q == "" && (u == "https://registry.yarnpkg.com/" n "/-/" b "-" v ".tgz" || u == "https://registry.npmjs.org/" n "/-/" b "-" v ".tgz")) print n "@" v
            else if (berry && r == "" && q == n "@npm:" v) print n "@" v
            else if (r ~ /^"?https?:/ || q ~ /@npm:/) print "!" n "@" v
          }
          n = v = r = q = ""
        }
-       /^__metadata:/ { berry = 1 }
        /^$/ { flush(); next }
        /^[^ #]/ && /:$/ { flush(); h = $0; sub(/:$/, "", h); gsub(/"/, "", h); sub(/,.*/, "", h)
                          i = match(h, /@[^@]*$/); n = (i > 1) ? substr(h, 1, i - 1) : h; next }
@@ -170,7 +174,7 @@ parse_yarn() { # yarn.lock v1 (resolved "https://...") and berry (resolution: "n
 parse_composer() {
   # Packagist's date is for the package of that name; it counts only for a package whose dist (and source, when given) is the GitHub repo of
   # that exact name, in a plain archive or repository URL: a URL with an encoded character, backslash, "@", query, fragment or "."/".." path
-  # segment is not read. Any other source (a private repository, a fork, another host) is "!": UNKNOWN, to be checked by hand.
+  # segment is not read; its URL must end in the lock's own reference, which the source's must equal. Any other source (a private repository, a fork, another host) is "!": UNKNOWN, to be checked by hand.
   jq -r 'def plain: test("%|\\\\|@|[?#]|/\\.\\.?(/|$)") | not;
     def repo(re): (. // "" | ascii_downcase) as $u | if ($u | plain) then (($u | capture(re)) // {r: ""}).r else "" end;
     def dist: repo("^https://(?:api\\.github\\.com/repos|codeload\\.github\\.com|github\\.com)/(?<r>[^/]+/[^/]+)/(?:zipball|tarball|archive|zip|tar\\.gz|legacy\\.zip|legacy\\.tar\\.gz)/[a-z0-9._/-]+$");
@@ -178,7 +182,10 @@ parse_composer() {
     [.packages[]?, ."packages-dev"[]?]
     | .[] | select(.name != null and ((.version // "") | test("^v?[0-9]")) and ((.dist.type // "") != "path"))
     | (.name | ascii_downcase) as $n
-    | ((.dist.url | dist) == $n and (.source.url == null or (.source.url | src) == $n)) as $ok
+    | ((.dist.reference // "" | ascii_downcase) as $ref
+       | $ref != "" and ((.dist.url // "" | ascii_downcase) | endswith("/" + $ref))
+         and (.source.reference == null or (.source.reference | ascii_downcase) == $ref)) as $same
+    | ($same and (.dist.url | dist) == $n and (.source.url == null or (.source.url | src) == $n)) as $ok
     | "\(if $ok then "" else "!" end)\(.name)@\(.version | ltrimstr("v"))"' 2>/dev/null || true
 }
 parse_gemfile() { # the GEM sections' specs (4-space lines); PATH and GIT sections skipped; a platform suffix dropped. A section counts as
