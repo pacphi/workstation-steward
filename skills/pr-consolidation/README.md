@@ -22,7 +22,7 @@ it came from. The rules it applies are in [`rules.md`](rules.md), beside it, so 
 | `scripts/pr-status.sh` | TSV of merge and check state for PRs. Read-only. |
 | `scripts/wait-ci.sh` | Polls until no check is pending; exit code says green, red or timeout. Read-only. |
 | `scripts/compare-base.sh` | For each failing check, the same job's result on the base branch. Read-only. |
-| `scripts/lock-age.sh` | New lockfile entries between two refs (or in a PR) with registry publish times; flags anything under the cutoff. Read-only. |
+| `scripts/lock-age.sh` | New lockfile and manifest entries between two refs (or in a PR) with registry publish times, for 17 kinds of file (npm, yarn, Cargo, Go, Python, Composer, Bundler, NuGet, Maven, Gradle, Swift, Docker, workflow `uses:`); flags anything under the cutoff. `--coverage DIR` lists what a folder holds and whether each file can be checked. Read-only. |
 | `scripts/merge-and-close.sh` | Orchestrator only. Merges with `--match-head-commit`, closes superseded Dependabot PRs, leaves Renovate PRs to autoclose. Dry run unless `--execute`. |
 | `scripts/lock-fix.sh` | Orchestrator only. One advisory, one crate or Go module, one PR, with the release-age check and the repo's audit. Dry run unless `--execute`. |
 | `scripts/_lib.sh` | Helpers the scripts source. |

@@ -11,6 +11,8 @@
 #   lock-age.sh [-d DAYS | -c CUTOFF] --files OLD NEW          # two lockfile copies outside Git (OLD may be /dev/null or
 #                                                              # missing: every entry is then new); the kind comes from
 #                                                              # NEW's file name (e.g. aube-lock.yaml from a mise npm: install)
+#   lock-age.sh --coverage [DIR]                               # what DIR (default .) holds and whether each file is
+#                                                              # checked here: ecosystem, path, status, note (no network)
 #   -d DAYS     cutoff is now minus DAYS (default: steward.toml min_release_age_days, else 3; see _lib.sh)
 #   -c CUTOFF   explicit UTC cutoff, e.g. 2026-10-20T15:00:00Z (to re-check a past PR as of then)
 #
@@ -23,8 +25,20 @@
 #   Cargo.lock (crates.io sources only)                           crates.io API       created_at
 #   go.sum                                                        proxy.golang.org    .info Time
 #   uv.lock, poetry.lock, requirements*.txt (== pins only)        pypi.org JSON       upload time
-# yarn.lock, Gemfile.lock, composer.lock, packages.lock.json and Maven/Gradle are not parsed;
-# see the ecosystem files for their registry commands.
+#   yarn.lock (v1 and berry)                                      registry.npmjs.org  .time[v]
+#   Pipfile.lock                                                  pypi.org JSON       upload time
+#   composer.lock                                                 repo.packagist.org  .time
+#   Gemfile.lock (GEM section)                                    rubygems.org API    created_at
+#   packages.lock.json (NuGet)                                    api.nuget.org       published
+#   pom.xml, gradle.lockfile, build.gradle(.kts)                  search.maven.org    timestamp (a pom's versions: literal, or a
+#                                                                 <properties> value in the same file; BOM-managed are not read)
+#   Dockerfile, Containerfile (FROM lines)                        Docker Hub tags     tag_last_pushed (other registries: UNKNOWN;
+#                                                                 a moving tag such as node:22 shows its latest push)
+#   Package.resolved (Swift, GitHub packages)                     api.github.com      commit date of the tag
+#   .github/workflows/*.yml (uses: owner/repo@ref)               api.github.com      commit date of the ref
+# Not read (see the ecosystem files for the registry commands): Gradle version catalogs, compose files, Maven BOM-managed versions.
+# --coverage [DIR] lists what a folder holds and whether each file is checked here (no network). GITHUB_TOKEN or GH_TOKEN raises
+# GitHub's rate limit (60 an hour without one); GITHUB_TOKEN=$(gh auth token) works.
 #
 # Output TSV: lockfile, name@version, published (UTC), age in days, flag (OK | UNDER | UNKNOWN).
 # A summary goes to stderr. UNKNOWN usually means a private registry, a git/path source the
@@ -36,7 +50,7 @@ set -euo pipefail
 . "$(cd "$(dirname "$0")" && pwd)/_lib.sh"
 need jq curl git
 
-days=$(default_days) cutoff="" mode="" repo="" base="" head="" oldf="" newf=""
+days=$(default_days) cutoff="" mode="" repo="" base="" head="" oldf="" newf="" covdir=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -d) days=${2:?-d needs a number}; shift 2 ;;
@@ -45,6 +59,7 @@ while [ $# -gt 0 ]; do
     --files) mode=files; oldf=${2:?--files needs OLD NEW}; newf=${3:?--files needs OLD NEW}; shift 3 ;;
     --local) mode=local; base=${2:?--local needs BASE}; shift 2
              case "${1:-}" in ''|-*) head=HEAD ;; *) head=$1; shift ;; esac ;;
+    --coverage) mode=coverage; covdir=.; case "${2:-}" in ''|-*) shift ;; *) covdir=$2; shift 2 ;; esac ;;
     -h|--help) awk 'NR > 2 && /^#/ {sub(/^# ?/, ""); print; next} NR > 2 {exit}' "$0"; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) [ -z "$mode" ] || die "unexpected argument $1"
@@ -52,7 +67,7 @@ while [ $# -gt 0 ]; do
        repo=${parsed% *}; pr=${parsed#* }; shift ;;
   esac
 done
-[ -n "$mode" ] || die "usage: lock-age.sh [-d DAYS|-c CUTOFF] (OWNER/REPO#N | -R OWNER/REPO BASE HEAD | --local BASE [HEAD] | --files OLD NEW)"
+[ -n "$mode" ] || die "usage: lock-age.sh [-d DAYS|-c CUTOFF] (OWNER/REPO#N | -R OWNER/REPO BASE HEAD | --local BASE [HEAD] | --files OLD NEW | --coverage [DIR])"
 [ -n "$cutoff" ] || cutoff=$(cutoff_iso "$days")
 ua=${LOCK_AGE_UA:-workstation-steward-lock-age (https://github.com/pacphi/workstation-steward)}
 
@@ -126,7 +141,82 @@ parse_requirements() {
              sub(/==/, "@", s); print s }'
 }
 
+parse_yarn() { # yarn.lock v1 (resolved "https://...") and berry (resolution: "name@npm:x"); workspace, git and file entries skipped
+  awk 'function flush() { if (n != "" && v != "" && (r ~ /^"?https?:/ || r ~ /@npm:/)) print n "@" v; n = v = r = "" }
+       /^$/ { flush(); next }
+       /^[^ #]/ && /:$/ { flush(); h = $0; sub(/:$/, "", h); gsub(/"/, "", h); sub(/,.*/, "", h)
+                         i = match(h, /@[^@]*$/); n = (i > 1) ? substr(h, 1, i - 1) : h; next }
+       /^  version:? / { v = $2; gsub(/"/, "", v) }
+       /^  resolved / { r = $2 }
+       /^  resolution:/ { r = $2 }
+       END { flush() }'
+}
+parse_composer() {
+  jq -r '[.packages[]?, ."packages-dev"[]?]
+    | .[] | select(.name != null and ((.version // "") | test("^v?[0-9]")) and ((.dist.type // "") != "path"))
+    | "\(.name)@\(.version | ltrimstr("v"))"' 2>/dev/null || true
+}
+parse_gemfile() { # the GEM section's specs (4-space lines); PATH and GIT sections skipped; a platform suffix dropped
+  awk '/^[A-Z]+$/ { sect = $0; next } /^$/ { sect = "" ; next }
+       sect == "GEM" && /^    [^ ]/ { v = $2; gsub(/[()]/, "", v); sub(/-.*/, "", v); print $1 "@" v }'
+}
+parse_nuget() {
+  jq -r '[.dependencies[]? | to_entries[] | select(.value.type != "Project" and .value.resolved != null)
+          | "\(.key)@\(.value.resolved)"] | unique[]' 2>/dev/null || true
+}
+parse_pipfile() {
+  jq -r '[(.default // {}), (.develop // {})] | .[] | to_entries[]
+    | select((.value.version // "") | startswith("=="))
+    | "\(.key)@\(.value.version | ltrimstr("=="))"' 2>/dev/null || true
+}
+parse_swift() { # Package.resolved v1 (object.pins, repositoryURL) and v2 or v3 (pins, location); only pins at a version
+  jq -r '(.pins // .object.pins // [])[]
+    | select((.state.version // "") != "")
+    | ((.location // .repositoryURL) | sub("\\.git$"; "") | sub("^https?://(www\\.)?github\\.com/"; "")) as $n
+    | "\($n)@\(.state.version)"' 2>/dev/null || true
+}
+parse_gradlelock() { # gradle.lockfile: group:artifact:version=configurations
+  awk -F'[:=]' '!/^#/ && NF >= 3 && $3 ~ /^[0-9]/ { print $1 ":" $2 "@" $3 }'
+}
+parse_gradlebuild() { # build.gradle and build.gradle.kts: 'group:artifact:version' strings with a literal version
+  grep -oE "['\"][A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[0-9][A-Za-z0-9_.+-]*['\"]" 2>/dev/null | tr -d "'\"" \
+    | awk -F: '{ print $1 ":" $2 "@" $3 }' || true
+}
+parse_pom() { # pom.xml: <dependency> and <plugin> with a literal version or a ${property} the same file sets; BOM-managed ones skipped
+  need perl
+  perl -0777 -ne '
+    s/<!--.*?-->//gs; my %p;
+    if (/<properties>(.*?)<\/properties>/s) { my $b = $1; while ($b =~ /<([\w.-]+)>\s*([^<]+?)\s*<\/\1>/g) { $p{$1} = $2 } }
+    sub val { my ($b, $t) = @_; return $b =~ /<$t>\s*([^<]+?)\s*<\/$t>/s ? $1 : undef }
+    while (/<(dependency|plugin)>(.*?)<\/\1>/gs) {
+      my ($kind, $b) = ($1, $2); $b =~ s/<exclusions>.*?<\/exclusions>//gs;
+      my $g = val($b, "groupId"); $g = "org.apache.maven.plugins" if !defined $g && $kind eq "plugin";
+      my $a = val($b, "artifactId"); my $v = val($b, "version");
+      next unless defined $g && defined $a && defined $v;
+      $v =~ s/\$\{([^}]+)\}/exists $p{$1} ? $p{$1} : "\${$1}"/ge;
+      print "$g:$a\@$v\n" if $v =~ /^[0-9]/;
+    }' 2>/dev/null || true
+}
+parse_actions() { # workflow files: uses: owner/repo[/path]@ref (a commit, tag or branch); local and docker:// uses have no owner/repo@ref
+  grep -oE 'uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_./-]+)?@[A-Za-z0-9_./-]+' 2>/dev/null \
+    | sed -E 's/^uses:[[:space:]]*//' | sed -E 's|^([^/@]+/[^/@]+)(/[^@]*)?@|\1@|' || true
+}
+parse_docker() { # FROM lines: image@tag (latest when none); stages, scratch and ARG-built names skipped
+  awk '{ u = toupper($1) }
+       u == "FROM" { i = 2; while ($i ~ /^--/) i++; img = $i; a = ""
+                     for (j = i + 1; j < NF; j++) if (toupper($j) == "AS") a = tolower($(j + 1))
+                     if (img == "" || img ~ /\$/ || tolower(img) == "scratch" || (img in stage)) { if (a != "") stage[a] = 1; next }
+                     if (a != "") stage[a] = 1
+                     sub(/@sha256:.*/, "", img)
+                     slash = 0; for (k = length(img); k > 0; k--) if (substr(img, k, 1) == "/") { slash = k; break }
+                     colon = 0; for (k = length(img); k > slash; k--) if (substr(img, k, 1) == ":") { colon = k; break }
+                     if (colon) print substr(img, 1, colon - 1) "@" substr(img, colon + 1); else print img "@latest" }'
+}
+
 kind_of() {
+  case "$1" in
+    .github/workflows/*.yml|.github/workflows/*.yaml|*/.github/workflows/*.yml|*/.github/workflows/*.yaml) echo actions; return ;;
+  esac
   case "${1##*/}" in
     pnpm-lock.yaml|aube-lock.yaml) echo pnpm ;;
     package-lock.json|npm-shrinkwrap.json) echo npm ;;
@@ -134,6 +224,16 @@ kind_of() {
     go.sum) echo gosum ;;
     uv.lock|poetry.lock) echo pytoml ;;
     requirements*.txt|*-requirements.txt|*_requirements.txt) echo requirements ;;
+    yarn.lock) echo yarn ;;
+    composer.lock) echo composer ;;
+    Gemfile.lock) echo gemfile ;;
+    packages.lock.json) echo nuget ;;
+    Pipfile.lock) echo pipfile ;;
+    Package.resolved) echo swift ;;
+    gradle.lockfile) echo gradlelock ;;
+    build.gradle|build.gradle.kts) echo gradlebuild ;;
+    pom.xml) echo pom ;;
+    Dockerfile|Dockerfile.*|*.Dockerfile|Containerfile|Containerfile.*) echo docker ;;
     *) echo "" ;;
   esac
 }
@@ -159,6 +259,124 @@ date_pypi() {
     | jq -r '[.urls[].upload_time_iso_8601] | min // empty' 2>/dev/null || true
 }
 
+date_rubygems() {
+  curl -fsS "https://rubygems.org/api/v2/rubygems/$1/versions/$2.json" 2>/dev/null | jq -r '.created_at // empty' 2>/dev/null || true
+}
+date_packagist() { # the p2 metadata lists every release with its time; a v prefix is dropped in the lock, so match both
+  curl -fsSL "https://repo.packagist.org/p2/$1.json" 2>/dev/null \
+    | jq -r --arg n "$1" --arg v "$2" '[.packages[$n][]? | select(.version == $v or .version == "v" + $v) | .time] | first // empty' 2>/dev/null || true
+}
+date_nuget() { # the registration leaf for one id and version; ids and versions are lower case in the URL
+  local id ver
+  id=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]'); ver=$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')
+  curl -fsSL --compressed "https://api.nuget.org/v3/registration5-gz-semver2/$id/$ver.json" 2>/dev/null \
+    | jq -r '.published // empty' 2>/dev/null || true
+}
+epoch_iso() { jq -rn --argjson ms "$1" '($ms / 1000) | floor | todate' 2>/dev/null || true; }
+date_maven() { # Maven Central's search index keeps the upload time (milliseconds) of each group:artifact:version
+  local g=${1%%:*} a=${1#*:} ms
+  ms=$(curl -fsS "https://search.maven.org/solrsearch/select?q=g:%22$g%22+AND+a:%22$a%22+AND+v:%22$2%22&core=gav&rows=1&wt=json" 2>/dev/null \
+    | jq -r '.response.docs[0].timestamp // empty' 2>/dev/null || true)
+  [ -z "$ms" ] || epoch_iso "$ms"
+}
+date_docker() { # Docker Hub only (no host, or docker.io): the time the tag was last pushed. A moving tag (node:22) has a recent push even when
+                # the version is old: that is what a Dockerfile change would pull in. Other registries have no public answer: UNKNOWN
+  local img=$1 first repo
+  first=${img%%/*}
+  case "$img" in
+    docker.io/*) repo=${img#docker.io/} ;;
+    */*) case "$first" in *.*|*:*|localhost) return 0 ;; esac; repo=$img ;;
+    *) repo="library/$img" ;;
+  esac
+  case "$repo" in library/*|*/*) ;; *) repo="library/$repo" ;; esac
+  curl -fsS "https://hub.docker.com/v2/repositories/$repo/tags/$2" 2>/dev/null | jq -r '.tag_last_pushed // .last_updated // empty' 2>/dev/null || true
+}
+date_github() { # date_github OWNER/REPO REF: the commit date of a commit, tag or branch (GITHUB_TOKEN or GH_TOKEN raises the rate limit)
+  local auth=()
+  [ -z "${GITHUB_TOKEN:-${GH_TOKEN:-}}" ] || auth=(-H "Authorization: Bearer ${GITHUB_TOKEN:-$GH_TOKEN}")
+  curl -fsS ${auth[@]+"${auth[@]}"} -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$1/commits/$2" 2>/dev/null \
+    | jq -r '.commit.committer.date // empty' 2>/dev/null || true
+}
+date_swift() { # GitHub packages only (owner/repo): the commit date of the tag, tried as the version and as v + version
+  local d
+  case "$1" in */*) ;; *) return 0 ;; esac
+  case "$1" in *://*|*.*/*) return 0 ;; esac
+  d=$(date_github "$1" "$2")
+  [ -n "$d" ] || d=$(date_github "$1" "v$2")
+  [ -z "$d" ] || printf '%s\n' "$d"
+}
+date_actions() { # a pinned commit, or a tag or branch (which moves: its date is its newest commit's)
+  date_github "$1" "$2"
+}
+
+# --- --coverage: what a folder holds, and whether this script can age-check it ---------------
+# One row per manifest or lockfile: ecosystem, path, status, note. Status: checked (read in full), partial (read, with the limits in the
+# note), manual (not read: the note says where to look), covered (a manifest whose lockfile is checked), none (a manifest with no lockfile,
+# so there is no pinned version to age-check). Nothing here touches the network.
+coverage() {
+  local root=$1 f rel base dir l eco status note found
+  [ -d "$root" ] || die "no such folder: $root"
+  root=${root%/}
+  lock_beside() { # lock_beside DIR NAME... -> the first lockfile in DIR or the nearest folder above it (a workspace keeps one at its top)
+    local d=$1; shift; local n
+    while :; do
+      for n in "$@"; do [ ! -e "$d/$n" ] || { printf '%s' "$n"; return 0; }; done
+      [ "$d" != "$root" ] && [ "$d" != "/" ] && [ "$d" != "." ] || break
+      d=${d%/*}
+    done
+    return 1
+  }
+  find "$root" -maxdepth 6 \( -name node_modules -o -name .git -o -name target -o -name vendor -o -name .venv -o -name Pods -o -name build -o -name dist \) -prune -o -type f -print 2>/dev/null | sort | {
+    found=" "
+    while IFS= read -r f; do
+      rel=${f#"$root"/}; base=${f##*/}; dir=${f%/*}; eco="" status="" note=""
+      case "$f" in
+        */.github/workflows/*.yml|*/.github/workflows/*.yaml) eco=actions status=partial note="uses: pins by the commit date of their ref; a tag that moves shows its newest commit; GitHub rate limits apply" ;;
+        *) case "$base" in
+          pnpm-lock.yaml|aube-lock.yaml|package-lock.json|npm-shrinkwrap.json|yarn.lock) eco=node status=checked ;;
+          package.json) eco=node
+            if l=$(lock_beside "$dir" pnpm-lock.yaml aube-lock.yaml package-lock.json npm-shrinkwrap.json yarn.lock); then status=covered note="by $l"
+            else status=none note="no lockfile: versions are ranges"; fi ;;
+          Cargo.lock) eco=rust status=checked ;;
+          Cargo.toml) eco=rust
+            if l=$(lock_beside "$dir" Cargo.lock); then status=covered note="by $l"; else status=none note="no Cargo.lock"; fi ;;
+          go.sum) eco=go status=checked ;;
+          go.mod) eco=go
+            if l=$(lock_beside "$dir" go.sum); then status=covered note="by $l"; else status=none note="no go.sum"; fi ;;
+          uv.lock|poetry.lock|Pipfile.lock) eco=python status=checked ;;
+          requirements*.txt|*-requirements.txt|*_requirements.txt) eco=python status=partial note="only == pins are read" ;;
+          pyproject.toml) eco=python
+            if l=$(lock_beside "$dir" uv.lock poetry.lock Pipfile.lock); then status=covered note="by $l"; else status=none note="no lockfile"; fi ;;
+          composer.lock) eco=php status=checked ;;
+          composer.json) eco=php
+            if l=$(lock_beside "$dir" composer.lock); then status=covered note="by $l"; else status=none note="no composer.lock"; fi ;;
+          Gemfile.lock) eco=ruby status=checked ;;
+          Gemfile) eco=ruby
+            if l=$(lock_beside "$dir" Gemfile.lock); then status=covered note="by $l"; else status=none note="no Gemfile.lock"; fi ;;
+          packages.lock.json) eco=dotnet status=checked ;;
+          *.csproj|*.fsproj|*.vbproj|Directory.Packages.props) eco=dotnet
+            if l=$(lock_beside "$dir" packages.lock.json); then status=covered note="by $l"; else status=none note="no packages.lock.json (set RestorePackagesWithLockFile to get one)"; fi ;;
+          Package.resolved) eco=swift status=partial note="GitHub packages at a version only" ;;
+          Package.swift) eco=swift
+            if l=$(lock_beside "$dir" Package.resolved); then status=covered note="by $l"; else status=none note="no Package.resolved"; fi ;;
+          pom.xml) eco=jvm status=partial note="literal and same-file property versions; BOM-managed ones are not read" ;;
+          gradle.lockfile) eco=jvm status=checked ;;
+          build.gradle|build.gradle.kts) eco=jvm status=partial note="'group:artifact:version' strings with a literal version" ;;
+          libs.versions.toml) eco=jvm status=manual note="version catalogs are not read; see ecosystems/jvm.md" ;;
+          Dockerfile|Dockerfile.*|*.Dockerfile|Containerfile|Containerfile.*) eco=docker status=partial note="Docker Hub tags only; other registries are UNKNOWN" ;;
+          docker-compose*.yml|docker-compose*.yaml|compose.yml|compose.yaml) eco=docker status=manual note="image: lines are not read; see ecosystems/actions-docker.md" ;;
+        esac ;;
+      esac
+      [ -n "$eco" ] || continue
+      printf '%s\t%s\t%s\t%s\n' "$eco" "$rel" "$status" "$note"
+      case "$found" in *" $eco "*) ;; *) found="$found$eco " ;; esac
+    done
+    printf 'coverage: ecosystems found:%s\n' "${found% }" >&2
+  }
+}
+
+if [ "$mode" = coverage ]; then coverage "$covdir"; exit 0; fi
+
 # --- main ------------------------------------------------------------------------------------
 total=0 under=0 unknown=0 seen=0
 while IFS= read -r path; do
@@ -176,7 +394,15 @@ while IFS= read -r path; do
       pnpm|npm) d=$(date_npm "$name" "$ver") ;;
       cargo) d=$(date_crates "$name" "$ver") ;;
       gosum) d=$(date_go "$name" "$ver") ;;
-      pytoml|requirements) d=$(date_pypi "$name" "$ver") ;;
+      pytoml|requirements|pipfile) d=$(date_pypi "$name" "$ver") ;;
+      yarn) d=$(date_npm "$name" "$ver") ;;
+      composer) d=$(date_packagist "$name" "$ver") ;;
+      gemfile) d=$(date_rubygems "$name" "$ver") ;;
+      nuget) d=$(date_nuget "$name" "$ver") ;;
+      pom|gradlelock|gradlebuild) d=$(date_maven "$name" "$ver") ;;
+      docker) d=$(date_docker "$name" "$ver") ;;
+      swift) d=$(date_swift "$name" "$ver") ;;
+      actions) d=$(date_actions "$name" "$ver") ;;
     esac
     total=$((total + 1))
     if [ -z "$d" ]; then
