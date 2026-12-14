@@ -396,6 +396,37 @@ const rf = (steps, min = 60) => ({ v: 1, at: ago(min).toISOString(), engine: '0.
 const withRf = (steps, min = 60, o = {}) => facts({ refresh: rf(steps, min), refreshAt: ago(min), ...o });
 const npmAt = (v, days) => ({ latest: v, published: new Date(NOW.getTime() - days * 864e5).toISOString() });
 
+// --- node-security-due
+const rels = list => ({ releases: list.map(([version, security]) => ({ version, date: '2026-12-07', security })) });
+test('node-security-due: a newer security release in the active Node\'s major names sc node-patch; none newer, none security, another major, a failed lookup: no step', () => {
+  const sec = rels([['26.15.0', true], ['26.14.0', false], ['25.9.0', true]]);
+  const x = one(withRf({ node: { node: '26.14.0' }, 'node-release': sec }), 'node-security-due');
+  assert.equal(x.cmd, 'steward sc node-patch 26.15.0');
+  assert.equal(x.severity, 'do');
+  assert.equal(x.writes, true);
+  assert.equal(x.skill, 'supply-chain');
+  assert.equal(x.actor, 'agent-with-yes');
+  assert.match(x.text, /^Node 26\.15\.0 \(2026-12-07\) is a security release; the active Node is 26\.14\.0$/);
+  // the newest security release wins when there are two
+  assert.equal(one(withRf({ node: { node: '26.12.0' }, 'node-release': rels([['26.15.0', true], ['26.14.0', true], ['26.13.0', false]]) }), 'node-security-due').cmd, 'steward sc node-patch 26.15.0');
+  none(withRf({ node: { node: '26.15.0' }, 'node-release': sec }), 'node-security-due');            // already on it
+  none(withRf({ node: { node: '26.16.0' }, 'node-release': sec }), 'node-security-due');            // past it
+  none(withRf({ node: { node: '26.14.0' }, 'node-release': rels([['26.15.0', false]]) }), 'node-security-due');
+  none(withRf({ node: { node: '24.1.0' }, 'node-release': sec }), 'node-security-due');             // a security release in another major
+  none(withRf({ node: { node: '26.14.0' }, 'node-release': { ok: false, error: 'curl failed' } }), 'node-security-due');
+  none(withRf({ node: { node: '26.14.0' } }), 'node-security-due');
+  // old news says when it was seen, and is only a wait
+  const old = one(withRf({ node: { node: '26.14.0' }, 'node-release': sec }, 60 * 24 * 5), 'node-security-due');
+  assert.equal(old.severity, 'wait');
+  assert.match(old.text, /\(as of /);
+  // the mise config changed after the refresh looked (a patch may have run since): seen, not offered again
+  const changed = one(withRf({ node: { node: '26.14.0' }, 'node-release': sec }, 60, { miseConfigAt: ago(5) }), 'node-security-due');
+  assert.equal(changed.severity, 'wait');
+  assert.equal(changed.cmd, null);
+  assert.match(changed.text, /the mise config changed since/);
+  assert.equal(one(withRf({ node: { node: '26.14.0' }, 'node-release': sec }, 60, { miseConfigAt: ago(120) }), 'node-security-due').cmd, 'steward sc node-patch 26.15.0');
+});
+
 test('release-newer: past the gate it names the channel\'s step; held by the gate, same or older, a dev clone, a failed lookup: no step', () => {
   const x = one(withRf({ npm: npmAt('0.10.0', 5) }), 'release-newer');
   assert.equal(x.severity, 'do');

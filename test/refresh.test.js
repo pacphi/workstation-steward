@@ -48,7 +48,8 @@ const STUBS = path.join(ROOT, 'stubs'), CALLS = path.join(ROOT, 'calls');
 fs.mkdirSync(STUBS);
 write(path.join(STUBS, 'npm'), `#!/bin/sh\necho npm "$@" >> '${CALLS}'\ncase "$*" in\n  *dist-tags.latest*) echo 0.99.0 ;;\n  *time*) echo '{"created":"2026-10-01T00:00:00.000Z","0.99.0":"2026-10-20T00:00:00.000Z"}' ;;\n  *) exit 1 ;;\nesac\n`);
 write(path.join(STUBS, 'mise'), `#!/bin/sh\necho mise "$@" >> '${CALLS}'\necho 26.1.1\n`);
-for (const t of ['npm', 'mise']) fs.chmodSync(path.join(STUBS, t), 0o755);
+write(path.join(STUBS, 'curl'), `#!/bin/sh\necho curl "$@" >> '${CALLS}'\necho '[{"version":"v26.2.0","date":"2026-11-02","security":true},{"version":"v26.1.1","date":"2026-10-20","security":false}]'\n`);
+for (const t of ['npm', 'mise', 'curl']) fs.chmodSync(path.join(STUBS, t), 0o755);
 
 const C = require('../lib/config.js');
 const RF = require('../lib/refresh.js');
@@ -111,8 +112,9 @@ test('the detached refresh, started by steward brief: writes only brief/refresh.
   assert.equal(c.steps.node.data.node, '26.1.1');
   assert.equal(c.steps.drift.skipped, 'the AI tooling add-on is off');
   for (const s of Object.values(c.steps)) assert.equal(typeof s.ms, 'number');
-  // what it ran: npm's two reads and mise current node, nothing else
-  assert.deepEqual(fs.readFileSync(CALLS, 'utf8').trim().split('\n').sort(), ['mise current node', 'npm view workstation-steward dist-tags.latest', 'npm view workstation-steward time --json']);
+  assert.deepEqual(c.steps['node-release'].data.releases[0], { version: '26.2.0', date: '2026-11-02', security: true });
+  // what it ran: npm's two reads, mise current node and the Node release index, nothing else
+  assert.deepEqual(fs.readFileSync(CALLS, 'utf8').trim().split('\n').sort(), ['curl -fsS -m 19 https://nodejs.org/dist/index.json', 'mise current node', 'npm view workstation-steward dist-tags.latest', 'npm view workstation-steward time --json']);
 
   // the briefing reads it: the config repo is behind as of this fetch, the new projects counted
   const B = require('../lib/brief.js');
@@ -132,11 +134,12 @@ test('steward brief --refresh: the refresh now, a stage per step on stderr, then
   delete env.CI; delete env.STEWARD_NO_REFRESH;
   const r = spawnSync(process.execPath, [path.join(REPO, 'lib', 'brief.js'), '--refresh'], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
-  const done = r.stderr.split('\n').filter(l => /^✓ \[\d\/5\] /.test(l));
-  assert.equal(done.length, 5, r.stderr);
-  assert.match(r.stderr, /^✓ \[1\/5\] fetching your config repo: skipped: \[brief\] fetch = false \(\d+s\)$/m);
-  assert.match(r.stderr, /^✓ \[2\/5\] the newest steward on npm: 0\.99\.0, published 2026-10-20 00:00Z \(this is .+\) \(\d+s\)$/m);
-  assert.match(r.stderr, /^✓ \[5\/5\] the active Node: 26\.1\.1 \(\d+s\)$/m);
+  const done = r.stderr.split('\n').filter(l => /^✓ \[\d\/6\] /.test(l));
+  assert.equal(done.length, 6, r.stderr);
+  assert.match(r.stderr, /^✓ \[1\/6\] fetching your config repo: skipped: \[brief\] fetch = false \(\d+s\)$/m);
+  assert.match(r.stderr, /^✓ \[2\/6\] the newest steward on npm: 0\.99\.0, published 2026-10-20 00:00Z \(this is .+\) \(\d+s\)$/m);
+  assert.match(r.stderr, /^✓ \[5\/6\] Node releases on nodejs\.org: 2 release\(s\), newest 26\.2\.0, 1 marked security \(\d+s\)$/m);
+  assert.match(r.stderr, /^✓ \[6\/6\] the active Node: 26\.1\.1 \(\d+s\)$/m);
   assert.match(r.stdout, /^steward /m);
   const { lock, cache } = RF.files(state);
   assert.ok(!fs.existsSync(lock), 'no lock left');
@@ -237,6 +240,25 @@ test('refresh: drift keeps its DRIFT and WARN lines only; npm\'s publish time co
   assert.deepEqual(c.steps.npm.data, { latest: '0.99.0', published: '2026-10-20T00:00:00.000Z' });
   assert.deepEqual(c.steps.node.data, { node: '26.1.1' });
   assert.equal(c.steps.projects.skipped, 'the projects add-on is off');
+});
+
+test('refresh: node-release keeps the newest releases with their date and security flag; a bad answer is recorded, not thrown', async () => {
+  const state = freshState();
+  const index = [{ version: 'v26.15.0', date: '2026-12-07', files: ['x'], security: true, lts: false }, { version: 'v26.14.0', date: '2026-11-30', security: false }, { version: 'junk' }, null];
+  const run = async (cmd, args) => {
+    if (cmd === 'curl') { assert.equal(args[args.length - 1], 'https://nodejs.org/dist/index.json'); return { code: 0, stdout: JSON.stringify(index), stderr: '', timedOut: false }; }
+    return { code: 1, stdout: '', stderr: 'unexpected', timedOut: false };
+  };
+  const only = RF.STEPS.filter(s => s.name === 'node-release');
+  const c = await RF.refresh({ values: vals({ state, brief: { fetch: false }, profiles: { projects: false } }), run, steps: only });
+  assert.deepEqual(c.steps['node-release'].data, { releases: [{ version: '26.15.0', date: '2026-12-07', security: true }, { version: '26.14.0', date: '2026-11-30', security: false }] });
+  const bad = await RF.refresh({ values: vals({ state, brief: { fetch: false }, profiles: { projects: false } }), steps: only,
+    run: async () => ({ code: 0, stdout: '<html>', stderr: '', timedOut: false }) });
+  assert.equal(bad.steps['node-release'].ok, false);
+  assert.match(bad.steps['node-release'].error, /not JSON/);
+  const down = await RF.refresh({ values: vals({ state, brief: { fetch: false }, profiles: { projects: false } }), steps: only,
+    run: async () => ({ code: 6, stdout: '', stderr: 'curl: (6) Could not resolve host', timedOut: false }) });
+  assert.equal(down.steps['node-release'].ok, false);
 });
 
 test('newAndGone: new projects, registered ones gone, and where the walk is (each root and the folders just under it)', () => {
