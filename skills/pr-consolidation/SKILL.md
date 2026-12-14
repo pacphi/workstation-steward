@@ -48,9 +48,13 @@ Detect the repo's ecosystems, then read ONLY the matching files. Always read [bo
 | `*.csproj`, `Directory.Packages.props` | [ecosystems/dotnet.md](ecosystems/dotnet.md) |
 | `composer.json` | [ecosystems/php.md](ecosystems/php.md) |
 | `Gemfile` | [ecosystems/ruby.md](ecosystems/ruby.md) |
+| `Package.swift`, `Package.resolved` | [ecosystems/swift.md](ecosystems/swift.md) |
 | `.github/workflows/*`, `Dockerfile*`, `compose*.yml`, `docker-compose*.yml` | [ecosystems/actions-docker.md](ecosystems/actions-docker.md) |
 
 `git ls-files | grep -E '(Cargo.lock|pnpm-lock.yaml|package-lock.json|yarn.lock|go.mod|pom.xml|build.gradle|requirements.*\.txt|pyproject.toml|uv.lock|poetry.lock|\.csproj|Directory.Packages.props|composer.json|Gemfile|Dockerfile|compose.*\.ya?ml)$'`
+`scripts/lock-age.sh --coverage .` does this for you and also says, per file, whether the age check can read it
+(`checked`, `partial`, `manual`, `covered` by a lockfile, or `none` because nothing is pinned). Anything `manual` or
+`none` is yours to check by hand with the ecosystem file's registry command, and the PR body says so.
 Monorepos mix several (tanzu-genai-showcase#221 had Go, Python, .NET, PHP, Ruby, Java and Angular).
 
 ## Scripts
@@ -127,8 +131,10 @@ scoped fix: stop and report it.
 action and image pins, must be at least N days old by registry publish time, where N is the gate
 in `steward config` (default 3; [rules.md](rules.md#release-age)).
 
-- `scripts/lock-age.sh` checks lockfiles; the ecosystem files give the registry command for
-  everything else. Resolver age settings are not proof (node.md).
+- `scripts/lock-age.sh` reads the lockfiles and manifests of pnpm, npm, yarn, Cargo, Go, uv, poetry, pip
+  (`==` pins), Pipfile, Composer, Bundler, NuGet, Maven, Gradle, Swift (GitHub packages), Dockerfile `FROM`
+  lines (Docker Hub tags) and workflow `uses:` pins. Its `--coverage` mode lists what it cannot read in a repo;
+  the ecosystem files give the registry command for those. Resolver age settings are not proof (node.md).
 - The only exception: the **first** patched release for an advisory listed in the GitHub Advisory
   DB, RustSec or OSV. Check all three. Take that release, not a newer one: ctutils 0.4.4, not
   0.4.5 published three hours later (a private Rust + Svelte app).
