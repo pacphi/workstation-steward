@@ -291,11 +291,15 @@ date_docker() { # Docker Hub only (no host, or docker.io): the time the tag was 
   case "$repo" in library/*|*/*) ;; *) repo="library/$repo" ;; esac
   curl -fsS "https://hub.docker.com/v2/repositories/$repo/tags/$2" 2>/dev/null | jq -r '.tag_last_pushed // .last_updated // empty' 2>/dev/null || true
 }
-date_github() { # date_github OWNER/REPO REF: the commit date of a commit, tag or branch (GITHUB_TOKEN or GH_TOKEN raises the rate limit)
-  local auth=()
-  [ -z "${GITHUB_TOKEN:-${GH_TOKEN:-}}" ] || auth=(-H "Authorization: Bearer ${GITHUB_TOKEN:-$GH_TOKEN}")
-  curl -fsS ${auth[@]+"${auth[@]}"} -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$1/commits/$2" 2>/dev/null \
-    | jq -r '.commit.committer.date // empty' 2>/dev/null || true
+date_github() { # date_github OWNER/REPO REF: the commit date of a commit, tag or branch. GITHUB_TOKEN or GH_TOKEN raises the rate limit; it goes
+                # to curl as a config line on stdin, never as an argument, so it is not in `ps` output
+  local tok=${GITHUB_TOKEN:-${GH_TOKEN:-}} url="https://api.github.com/repos/$1/commits/$2" out
+  if [ -n "$tok" ]; then
+    out=$(printf 'header = "Authorization: Bearer %s"\n' "$tok" | curl -fsS -K - -H 'Accept: application/vnd.github+json' "$url" 2>/dev/null || true)
+  else
+    out=$(curl -fsS -H 'Accept: application/vnd.github+json' "$url" 2>/dev/null || true)
+  fi
+  printf '%s' "$out" | jq -r '.commit.committer.date // empty' 2>/dev/null || true
 }
 date_swift() { # GitHub packages only (owner/repo): the commit date of the tag, tried as the version and as v + version
   local d

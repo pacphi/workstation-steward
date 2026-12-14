@@ -21,6 +21,8 @@ const LOG = path.join(ROOT, 'urls');
 fs.writeFileSync(path.join(bin, 'curl'), `#!/bin/sh
 for a in "$@"; do u="$a"; done
 echo "$u" >> '${LOG}'
+echo "ARGS $*" >> '${LOG}.args'
+case " $* " in *" -K - "*) echo "STDIN $(cat)" >> '${LOG}.args' ;; esac
 case "$u" in
   https://registry.npmjs.org/left-pad) echo '{"time":{"1.3.0":"${OLD}"}}' ;;
   https://registry.npmjs.org/%40scope%2Fpkg|https://registry.npmjs.org/@scope%2Fpkg) echo '{"time":{"1.2.3":"${FRESH}"}}' ;;
@@ -122,6 +124,19 @@ test('workflow files: uses: pins by the commit date of their ref; local, docker:
   const flags = Object.fromEntries(r.stdout.trim().split('\n').map(l => l.split('\t')).map(x => [x[1], x[4]]));
   assert.deepEqual(flags, { 'actions/setup-node@v4': 'UNDER', 'github/codeql-action@v3': 'UNKNOWN' }); // the sub-path is dropped: the repo is what has the ref
   assert.equal(r.status, 1, r.stderr);
+});
+
+test('a GitHub token goes to curl on stdin, never in its arguments (it would show in ps)', () => {
+  const repo = path.join(ROOT, 'wf-token'); fs.mkdirSync(path.join(repo, '.github/workflows'), { recursive: true });
+  const git = (...a) => spawnSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+  git('init', '-q', '-b', 'main'); fs.writeFileSync(path.join(repo, '.github/workflows/ci.yml'), 'jobs: {}\n'); git('add', '-A'); git('commit', '-q', '-m', 'one');
+  fs.writeFileSync(path.join(repo, '.github/workflows/ci.yml'), 'jobs:\n  a:\n    steps:\n      - uses: actions/setup-node@v4\n');
+  fs.rmSync(`${LOG}.args`, { force: true });
+  const r = spawnSync(SCRIPT, ['-c', CUTOFF, '--local', 'HEAD', '.'], { encoding: 'utf8', env: { ...ENV, GITHUB_TOKEN: 'tok-secret-123' }, cwd: repo });
+  assert.equal(r.status, 1, r.stderr);                                  // the lookup still worked: setup-node@v4 is UNDER
+  const seen = fs.readFileSync(`${LOG}.args`, 'utf8');
+  assert.ok(!/ARGS .*tok-secret-123/.test(seen), 'the token is not in the arguments');
+  assert.match(seen, /STDIN header = "Authorization: Bearer tok-secret-123"/);
 });
 
 test('--coverage: says, for each manifest in a folder, whether it is age-checked, partly, by hand, or has nothing to check', () => {
