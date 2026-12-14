@@ -152,6 +152,16 @@ test('entries from a source other than the registry whose date would be asked ar
   assert.deepEqual(spoof.flags, { 'spoof@1.0.0': 'UNKNOWN' }, 'an @npm: inside an off-registry URL is not a berry resolution');
   const prefix = check('composer.lock', JSON.stringify({ packages: [{ name: 'foo/bar', version: '2.1.0', dist: { type: 'zip', url: 'https://api.github.com/repos/evil/foo/bar/zipball/abc' } }, { name: 'foo/bar', version: '2.1.1', dist: { type: 'zip', url: 'https://api.github.com/repos/foo/bar/zipball/abc' }, source: { type: 'git', url: 'https://github.com/evil/fork.git' } }, { name: 'monolog/monolog', version: '3.0.0', dist: { type: 'zip', url: 'https://api.github.com/repos/monolog/monolog/zipball/abc' }, source: { type: 'git', url: 'https://github.com/monolog/monolog.git' } }] }));
   assert.deepEqual(prefix.flags, { 'foo/bar@2.1.0': 'UNKNOWN', 'foo/bar@2.1.1': 'UNKNOWN', 'monolog/monolog@3.0.0': 'OK' }, 'the repo must be exactly the package name, in the dist and in the source');
+  const dotdot = check('composer.lock', JSON.stringify({ packages: [
+    { name: 'foo/bar', version: '2.1.0', dist: { type: 'zip', url: 'https://api.github.com/repos/foo/bar/../../evil/x/zipball/abc' } },
+    { name: 'foo/bar', version: '2.1.1', dist: { type: 'zip', url: 'https://api.github.com/repos/foo/bar/zipball/a%2f..%2fb' } },
+    { name: 'foo/bar', version: '2.1.2', dist: { type: 'zip', url: 'https://api.github.com/repos/foo/bar/zipball/abc@evil' } },
+    { name: 'foo/bar', version: '2.1.3', dist: { type: 'zip', url: 'https://api.github.com/repos/foo/bar' } }] }));
+  assert.deepEqual(dotdot.flags, { 'foo/bar@2.1.0': 'UNKNOWN', 'foo/bar@2.1.1': 'UNKNOWN', 'foo/bar@2.1.2': 'UNKNOWN', 'foo/bar@2.1.3': 'UNKNOWN' }, 'only a plain archive URL of the exact repo counts');
+  const berryAlias = check('yarn.lock', '__metadata:\n  version: 8\n\n"left-pad@npm:^1":\n  version: 1.3.0\n  resolution: "left-pad@npm:1.3.0"\n\n"lp@npm:left-pad@^1":\n  version: 1.3.0\n  resolution: "lp@npm:left-pad@1.3.0"\n\n"x@npm:^1":\n  version: 1.0.0\n  resolution: "x@npm:1.0.0"\n  resolved: "https://evil.example/x.tgz"\n');
+  assert.deepEqual(berryAlias.flags, { 'left-pad@1.3.0': 'OK', 'lp@npm:left-pad@1.3.0': 'UNKNOWN', 'x@1.0.0': 'UNKNOWN' }, 'berry: exact name@npm:version, no resolved field');
+  const v1res = check('yarn.lock', '# yarn lockfile v1\n\ny@^1:\n  version "1.0.0"\n  resolution: "y@npm:1.0.0"\n');
+  assert.deepEqual(v1res.flags, { 'y@1.0.0': 'UNKNOWN' }, 'v1 never reads a resolution line');
   const multi = check('Gemfile.lock', 'GEM\n  remote: https://rubygems.org/\n  remote: https://gems.corp.example/\n  specs:\n    rake (13.0.6)\n');
   assert.deepEqual(multi.flags, { 'rake@13.0.6': 'UNKNOWN' }, 'a section with two sources cannot say where a gem came from');
   const gem = check('Gemfile.lock', 'GEM\n  remote: https://gems.corp.example/\n  specs:\n    rake (13.0.6)\n\nGEM\n  remote: https://rubygems.org/\n  specs:\n    nokogiri (1.15.4)\n');
