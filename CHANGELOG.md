@@ -3,6 +3,24 @@
 All notable changes to workstation-steward. From 0.1.0 on, release-please writes each release's section from the
 Conventional Commit titles of the pull requests merged since the one before it (D46).
 
+## [0.18.0](https://github.com/pacphi/workstation-steward/compare/v0.17.0...v0.18.0) (2026-12-14)
+
+
+### Features
+
+* **brief:** say when a Node security release is out ([#189](https://github.com/pacphi/workstation-steward/issues/189)) ([b96de3a](https://github.com/pacphi/workstation-steward/commit/b96de3a7b755eef2338b540402d7849a8123d8dc))
+* **pr-consolidation:** age-check more lockfiles, and say what a repo holds that it can't read ([#190](https://github.com/pacphi/workstation-steward/issues/190)) ([9be03b7](https://github.com/pacphi/workstation-steward/commit/9be03b7c8b2c7397af79a7a2a3aacbc42cb0be77))
+
+
+### Bug Fixes
+
+* **brief:** don't offer to finish a repin the release channel has already moved past ([#186](https://github.com/pacphi/workstation-steward/issues/186)) ([36a1abd](https://github.com/pacphi/workstation-steward/commit/36a1abd45372335f83d14f3f270bcb3273b45755))
+
+
+### Tests
+
+* run just test against the example instance; make the hostname test machine-independent ([#191](https://github.com/pacphi/workstation-steward/issues/191)) ([6a6cf79](https://github.com/pacphi/workstation-steward/commit/6a6cf79634a107614af08c6098237cd1828e6f96))
+
 ## [0.17.0](https://github.com/pacphi/workstation-steward/compare/v0.16.0...v0.17.0) (2026-12-14)
 
 
