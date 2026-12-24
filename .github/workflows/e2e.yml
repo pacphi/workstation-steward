@@ -60,7 +60,7 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          version: 2026.12.5
+          version: 2026.12.15
           install: false
       - run: mise install node
       - name: just linux-test ${{ inputs.rows }} --e2e ${{ inputs.trust && '--trust' || '' }}
@@ -88,7 +88,7 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          version: 2026.12.5
+          version: 2026.12.15
           install: false
       - run: mise install node
       - name: Flatpak and Snap on the runner
