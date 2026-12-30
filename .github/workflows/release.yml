@@ -80,7 +80,7 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.5
+          version: 2026.12.19
           install: false
       - run: mise install
       - run: npm ci --ignore-scripts --prefix tools/types
@@ -102,7 +102,7 @@ jobs:
           ref: refs/tags/${{ inputs.tag || needs.release-please.outputs.tag_name }}
       - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.5
+          version: 2026.12.19
           install: false
       - run: mise install
       - run: npm ci --ignore-scripts --prefix tools/types
@@ -132,7 +132,7 @@ jobs:
           [ "$(git rev-parse "refs/tags/${TAG}^{commit}")" = "$SHA" ] || { echo "$TAG moved after it was tested"; exit 1; }
       - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.5
+          version: 2026.12.19
           install: false
       - run: mise install node npm   # npm 11.5.1 or later is needed for Trusted Publishing
       - run: mise exec -- node tools/publish-guard.js
