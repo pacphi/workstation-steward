@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.19
+          version: 2026.12.21
           install: false # a lockfile in a parent folder would make the action use --locked (see test.yml)
       - run: mise install node yq
       - name: Check each shipped key pin against its publisher's copy
